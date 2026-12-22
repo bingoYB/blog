@@ -18,7 +18,11 @@ export async function start(sheet: HTMLElement) {
     const box = el.getBoundingClientRect();
     return layer.locate(box.left + box.width / 2, box.top + box.height / 2);
   };
-  const tipSize = () => cells[0]!.getBoundingClientRect().height * 0.46;
+  /** Sized to the square, but never so wide that it covers the title next to the number. */
+  const tipSize = () => {
+    const { width, height } = cells[0]!.getBoundingClientRect();
+    return Math.min(height * 0.46, small.matches ? Infinity : width * 0.18);
+  };
 
   /** Bingo's own dab on the free square, and every square this reader has marked. */
   const freeDab = () => {
