@@ -1,0 +1,38 @@
+---
+import Band from '../../../components/Band.astro';
+import CallList from '../../../components/CallList.astro';
+import SetRow from '../../../components/SetRow.astro';
+import Base from '../../../layouts/Base.astro';
+import { columnById, columns } from '../../../lib/columns';
+import { langFromParam, langParam, langs, t } from '../../../lib/i18n';
+import { allPosts, allSets, newestFirst, variantFor } from '../../../lib/posts';
+import { columnSchema } from '../../../lib/schema';
+import { href, langPath } from '../../../lib/url';
+
+export const getStaticPaths = () => langs.flatMap((lang) => columns.map((column) => ({ params: { lang: langParam(lang), column: column.id } })));
+
+const lang = langFromParam(Astro.params.lang);
+const column = columnById(Astro.params.column!);
+const s = t(lang);
+const posts = newestFirst((await allPosts()).filter((post) => post.column.id === column.id));
+const sets = (await allSets()).filter((set) => set.chapters.some((chapter) => chapter.post?.column.id === column.id));
+const paths = { zh: `/${column.id}/`, en: `/en/${column.id}/` };
+const title = column.what[lang];
+---
+
+<Base lang={lang} title={title} description={column.blurb[lang]} paths={paths} column={column.id} schema={columnSchema(lang, column, posts.map((post) => ({ post, variant: variantFor(post, lang) })))}>
+  <Band lang={lang} title={title} mark={column.letter} />
+  <p class="column-blurb">{column.blurb[lang]}</p>
+  {
+    sets.map((set) => (
+      <section class="block set">
+        <h2><a href={href(langPath(lang, `/sets/${set.id}/`))}>{set.data.title[lang]}</a></h2>
+        <p>{set.data.description[lang]}</p>
+        <SetRow lang={lang} set={set} />
+      </section>
+    ))
+  }
+  <section class="block">
+    {posts.length ? <CallList lang={lang} posts={posts} level={2} /> : <p class="empty">{s.empty}</p>}
+  </section>
+</Base>

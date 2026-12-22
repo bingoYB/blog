@@ -1,0 +1,36 @@
+---
+import { getEntry, render } from 'astro:content';
+import Band from '../../components/Band.astro';
+import Gauge from '../../components/Gauge.astro';
+import Base from '../../layouts/Base.astro';
+import { isHumanVoice } from '../../lib/human';
+import { formatDate, langFromParam, langParam, langs, t } from '../../lib/i18n';
+import { aboutSchema } from '../../lib/schema';
+
+export const getStaticPaths = () => langs.map((lang) => ({ params: { lang: langParam(lang) } }));
+
+const lang = langFromParam(Astro.params.lang);
+const s = t(lang);
+const entry = await getEntry('pages', `about/${lang}`);
+if (!entry) throw new Error(`src/content/pages/about/${lang}.md is missing.`);
+const { Content } = await render(entry);
+const { title, description, human, updated } = entry.data;
+---
+
+<Base lang={lang} title={title} description={description} paths={{ zh: '/about/', en: '/en/about/' }} schema={aboutSchema(lang, title, description)}>
+  <article class="post">
+    <Band lang={lang} title={title} mark="FREE" follow />
+    <div class="facts">
+      <span>{s.updated} <time datetime={updated.toISOString()}>{formatDate(updated, lang)}</time></span>
+      <span>{isHumanVoice(human) ? s.wasBy.human : s.wasBy.machine}</span>
+      <span class="facts-human">{s.human} <Gauge level={human} lang={lang} verbose /></span>
+    </div>
+    <div class="spread">
+      <aside class="toc"></aside>
+      <div class="main">
+        <p class="lead">{description}</p>
+        <div class="prose"><Content /></div>
+      </div>
+    </div>
+  </article>
+</Base>

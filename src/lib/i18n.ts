@@ -1,0 +1,176 @@
+import { site } from '../site.config';
+
+export const langs = ['zh', 'en'] as const;
+export type Lang = (typeof langs)[number];
+export const defaultLang: Lang = 'zh';
+
+/** BCP 47 tags used in <html lang>, hreflang and structured data. */
+export const localeTag: Record<Lang, string> = { zh: 'zh-CN', en: 'en' };
+export const otherLang = (lang: Lang): Lang => (lang === 'zh' ? 'en' : 'zh');
+
+/** `[...lang]` route parameter: Chinese lives at the root, English under /en/. */
+export const langParam = (lang: Lang) => (lang === defaultLang ? undefined : lang);
+export const langFromParam = (param: string | undefined): Lang => (param === 'en' ? 'en' : 'zh');
+
+const zh = {
+  skip: '跳到正文',
+  home: '回到卡上',
+  about: '关于',
+  search: '搜索',
+  searchHint: '搜标题、正文，中英文都行',
+  searchEmpty: '没搜到。换个词试试。',
+  searchCount: (n: number) => `${n} 篇`,
+  close: '关闭',
+  ink: '换一支墨',
+  inkNames: { rose: '玫红', tangerine: '橘', violet: '紫', cobalt: '钴蓝', lemon: '柠黄' },
+  lampOff: '关灯看荧光',
+  lampOn: '开灯',
+  switchLang: 'English',
+  switchLangShort: 'EN',
+  onlyIn: { zh: '只有中文', en: '只有英文' },
+  columnsNav: '栏目',
+  free: '我是 Bingo，这格白送。',
+  freeLabel: '关于 Bingo',
+  draw: '摇一个号',
+  notCalled: '还没叫到',
+  open: '打开',
+  introTitle: '为什么是一张卡',
+  called: '叫号记录',
+  calledBlurb: '每写完一篇，就叫一个号。新的在上面。',
+  empty: '这一列还没叫过号。',
+  sets: '成套的',
+  setsBlurb: '技术标准一篇讲不完，就拆成几格，凑成一排。',
+  chapters: '章节',
+  planned: '待写',
+  chapterOf: (n: number, total: number) => `第 ${n} 格，共 ${total} 格`,
+  sources: '原文',
+  terms: '术语表',
+  termSource: '原文',
+  termHere: '本站译法',
+  termNote: '说明',
+  squares: (n: string) => `${n} 格`,
+  minutes: (n: number) => `约 ${n} 分钟`,
+  updated: '更新于',
+  human: '活人含量',
+  humanOf: (n: number) => `活人含量 ${n}/5`,
+  toc: '本篇的格子',
+  yourCard: '你的卡',
+  asMarkdown: '复制成 Markdown',
+  copied: '已复制',
+  viewMarkdown: '看 Markdown 原文',
+  pressTitle: '读完了？在这格按一下。',
+  pressHint: '按久一点，墨会洇得更开。只记在你自己的浏览器里。',
+  pressed: (code: string) => `${code} 已经是你的了。`,
+  toLine: (n: number) => `再读 ${n} 篇就能连成一线。`,
+  bingo: 'Bingo！连成一线了。谢谢你读到这里。',
+  unpress: '擦掉',
+  reply: '有话想说？去 GitHub 上回我',
+  edit: '改这篇',
+  cite: '引用这篇',
+  prev: '上一个号',
+  next: '下一个号',
+  wasBy: { human: '执笔：Bingo', machine: '执笔：Claude（AI）' },
+  tags: '标签',
+  license: '内容许可',
+  forMachines: '给机器看的门',
+  statSquares: '已经爬了',
+  statHuman: '其中 Bingo 亲手爬的',
+  notFoundTitle: '没有这个号',
+  notFoundBody: '这个地址还没叫到过，或者已经挪走了。',
+  viewTranslation: '译文',
+  viewBoth: '对照',
+  viewOriginal: '原文',
+  original: '原文',
+  needsJs: '这个玩具需要打开 JavaScript。',
+};
+
+const en: typeof zh = {
+  skip: 'Skip to content',
+  home: 'Back to the card',
+  about: 'About',
+  search: 'Search',
+  searchHint: 'Titles and full text, English or Chinese',
+  searchEmpty: 'Nothing found. Try another word.',
+  searchCount: (n) => (n === 1 ? '1 post' : `${n} posts`),
+  close: 'Close',
+  ink: 'Change ink',
+  inkNames: { rose: 'Rose', tangerine: 'Tangerine', violet: 'Violet', cobalt: 'Cobalt', lemon: 'Lemon' },
+  lampOff: 'Lights off, ink glows',
+  lampOn: 'Lights on',
+  switchLang: '中文',
+  switchLangShort: '中',
+  onlyIn: { zh: 'In Chinese', en: 'In English' },
+  columnsNav: 'Columns',
+  free: 'I’m Bingo. This one’s on me.',
+  freeLabel: 'About Bingo',
+  draw: 'Call one',
+  notCalled: 'Not called yet',
+  open: 'Open',
+  introTitle: 'Why a card',
+  called: 'Called so far',
+  calledBlurb: 'Every finished post calls a number. Newest first.',
+  empty: 'Nothing called in this column yet.',
+  sets: 'Sets',
+  setsBlurb: 'A standard rarely fits in one post, so it gets a row of squares.',
+  chapters: 'Chapters',
+  planned: 'To be written',
+  chapterOf: (n, total) => `Square ${n} of ${total}`,
+  sources: 'Sources',
+  terms: 'Glossary',
+  termSource: 'Term',
+  termHere: 'Chinese on this site',
+  termNote: 'Note',
+  squares: (n) => `${n} squares`,
+  minutes: (n) => `${n} min read`,
+  updated: 'Updated',
+  human: 'Human content',
+  humanOf: (n) => `Human content ${n}/5`,
+  toc: 'Squares in this post',
+  yourCard: 'Your card',
+  asMarkdown: 'Copy as Markdown',
+  copied: 'Copied',
+  viewMarkdown: 'View Markdown',
+  pressTitle: 'Finished? Press this square.',
+  pressHint: 'Hold longer and the ink spreads further. Stored only in your browser.',
+  pressed: (code) => `${code} is yours.`,
+  toLine: (n) => (n === 1 ? 'One more post makes a line.' : `${n} more posts make a line.`),
+  bingo: 'Bingo! That’s a full line. Thank you for reading this far.',
+  unpress: 'Wipe it off',
+  reply: 'Something to say? Reply on GitHub',
+  edit: 'Edit this post',
+  cite: 'Cite this post',
+  prev: 'Previous number',
+  next: 'Next number',
+  wasBy: { human: 'Written by Bingo', machine: 'Written by Claude (AI)' },
+  tags: 'Tags',
+  license: 'Content license',
+  forMachines: 'The door for machines',
+  statSquares: 'Climbed so far',
+  statHuman: 'of which by Bingo’s own hand',
+  notFoundTitle: 'No such number',
+  notFoundBody: 'This address was never called, or it has moved.',
+  viewTranslation: 'Translation',
+  viewBoth: 'Side by side',
+  viewOriginal: 'Original',
+  original: 'Original',
+  needsJs: 'This toy needs JavaScript.',
+};
+
+export const strings = { zh, en };
+export const t = (lang: Lang) => strings[lang];
+
+/** Calendar day as YYYY-MM-DD where the author lives, not in UTC. */
+export const isoDay = (date: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: site.timeZone }).format(date);
+
+export function formatDate(date: Date, lang: Lang): string {
+  const parts = isoDay(date);
+  if (lang === 'zh') return parts.replaceAll('-', '.');
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: site.timeZone,
+  }).format(date);
+}
+
+export const formatNumber = (n: number) => new Intl.NumberFormat('en-US').format(n);

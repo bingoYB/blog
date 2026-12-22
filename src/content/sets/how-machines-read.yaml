@@ -1,0 +1,71 @@
+title:
+  zh: 机器怎么读网站
+  en: How machines read a website
+description:
+  zh: 从 1994 年的 robots.txt 到这个月还在改的 WebMCP，网站给机器留的门，一扇一扇看过去。
+  en: From robots.txt in 1994 to WebMCP, still changing this month. The doors a website leaves open for machines, one at a time.
+chapters:
+  - post: gloss/robots-txt
+  - planned:
+      zh: 站点地图与 hreflang
+      en: Sitemaps and hreflang
+  - planned:
+      zh: schema.org：每页一张名片
+      en: 'schema.org: a card for every page'
+  - post: gloss/llms-txt
+  - post: gloss/webmcp
+sources:
+  - title: 'RFC 9309: Robots Exclusion Protocol'
+    url: https://www.rfc-editor.org/rfc/rfc9309.html
+    version: 2022-09
+    license: IETF Trust
+  - title: 'Machine-Readable Training Preference Signal'
+    url: https://datatracker.ietf.org/doc/draft-kelley-aipref-training-preference-signal/
+    version: draft-01, 2026-11-16
+    license: IETF Trust
+  - title: The /llms.txt file
+    url: https://llmstxt.org/
+    version: v2.1, 2026-11-28
+    license: Apache-2.0
+  - title: WebMCP
+    url: https://webmachinelearning.github.io/webmcp/
+    version: Draft Community Group Report, 2026-12-18
+    license: W3C CLA
+terms:
+  - en: crawler
+    zh: 爬虫
+  - en: product token
+    zh: 名字
+    note:
+      zh: robots.txt 里 User-agent 后面写的那个。正文里直接叫「爬虫的名字」。
+      en: What follows User-agent in robots.txt. The guides simply call it the crawler’s name.
+  - en: policy token
+    zh: 用途名
+    note:
+      zh: 写法和爬虫的名字一样，说的却是用途，比如 __usage_ai-training。
+      en: Written like a crawler’s name, but it stands for a purpose, such as __usage_ai-training.
+  - en: group
+    zh: 组
+    note:
+      zh: 一行或几行 User-agent，加上跟在后面的规则。
+      en: One or more User-agent lines and the rules after them.
+  - en: agent
+    zh: Agent
+    note:
+      zh: 不译。译成「代理」容易和代理服务器混。
+      en: Left untranslated in Chinese, where the usual word also means a proxy server.
+  - en: tool
+    zh: 工具
+    note:
+      zh: 网页登记给 Agent 调用的函数。
+      en: A function that a page registers for agents to call.
+  - en: hint
+    zh: 提示
+    note:
+      zh: 只供参考，拦不住人。
+      en: Advice only. It prevents nothing.
+  - en: MUST / SHOULD / MAY
+    zh: 必须 / 应当 / 可以
+    note:
+      zh: 按 RFC 2119 的意思用。
+      en: As defined in RFC 2119.

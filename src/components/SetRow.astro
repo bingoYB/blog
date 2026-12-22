@@ -1,0 +1,38 @@
+---
+import { t, type Lang } from '../lib/i18n';
+import { variantFor, type PostSet } from '../lib/posts';
+import { href } from '../lib/url';
+
+interface Props {
+  lang: Lang;
+  set: PostSet;
+  current?: string;
+}
+const { lang, set, current } = Astro.props;
+const s = t(lang);
+---
+
+<ol class="set-row" role="list" style={`--count:${set.chapters.length}`}>
+  {
+    set.chapters.map((chapter, i) => {
+      if (chapter.planned) {
+        return (
+          <li class="set-cell set-planned">
+            <b>{i + 1}</b>
+            <span>{chapter.planned[lang]}</span>
+            <em>{s.planned}</em>
+          </li>
+        );
+      }
+      const variant = variantFor(chapter.post, lang);
+      return (
+        <li class="set-cell" data-key={chapter.post.key}>
+          <a href={href(variant.path)} aria-current={chapter.post.key === current ? 'page' : undefined}>
+            <b>{i + 1}</b>
+            <span>{variant.title}</span>
+          </a>
+        </li>
+      );
+    })
+  }
+</ol>

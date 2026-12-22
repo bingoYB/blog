@@ -1,0 +1,153 @@
+---
+import { render } from 'astro:content';
+import Band from '../../../../components/Band.astro';
+import Gauge from '../../../../components/Gauge.astro';
+import Icon from '../../../../components/Icon.astro';
+import MiniCard from '../../../../components/MiniCard.astro';
+import SetRow from '../../../../components/SetRow.astro';
+import Base from '../../../../layouts/Base.astro';
+import { isHumanVoice } from '../../../../lib/human';
+import { formatDate, formatNumber, isoDay, langParam, langs, localeTag, otherLang, t, type Lang } from '../../../../lib/i18n';
+import { allPosts, allSets, card, setOf, variantFor, type Post } from '../../../../lib/posts';
+import { ogPath, postSchema } from '../../../../lib/schema';
+import { absolute, href, langPath } from '../../../../lib/url';
+import { site } from '../../../../site.config';
+
+export async function getStaticPaths() {
+  const posts = await allPosts();
+  return posts.flatMap((post) =>
+    langs.filter((lang) => post.variants[lang]).map((lang) => ({ params: { lang: langParam(lang), column: post.column.id, slug: post.slug }, props: { key: post.key, lang } })),
+  );
+}
+
+const { key, lang } = Astro.props as { key: string; lang: Lang };
+const s = t(lang);
+const posts = await allPosts();
+const post = posts.find((p) => p.key === key)!;
+const variant = post.variants[lang]!;
+const { Content, headings } = await render(variant.entry);
+const sections = headings.filter((h) => h.depth === 2 && h.slug !== 'footnote-label');
+const set = setOf(await allSets(), post);
+const chapter = set ? set.chapters.findIndex((c) => c.post?.key === key) + 1 : 0;
+
+const siblings = posts.filter((p) => p.column.id === post.column.id);
+const at = siblings.findIndex((p) => p.key === key);
+const neighbours: { label: string; post: Post | undefined }[] = [
+  { label: s.prev, post: siblings[at - 1] },
+  { label: s.next, post: siblings[at + 1] },
+];
+
+const paths = Object.fromEntries(langs.filter((l) => post.variants[l]).map((l) => [l, post.variants[l]!.path]));
+const markdownPath = `${variant.path}index.md`;
+const byline = isHumanVoice(variant.human) ? site.author.name : lang === 'zh' ? 'Claude（AI）' : 'Claude (AI)';
+const url = absolute(variant.path);
+const citation =
+  lang === 'zh'
+    ? `${byline}：《${variant.title}》，${site.name.zh}，${isoDay(post.date)}。${url}`
+    : `${byline}. “${variant.title}.” ${site.name.en}, ${isoDay(post.date)}. ${url}`;
+const issue = `https://github.com/${site.repo}/issues/new?${new URLSearchParams({ title: `${post.code} · ${variant.title}` })}`;
+const source = `https://github.com/${site.repo}/edit/main/src/content/posts/${key}/${lang}.md`;
+const mark = String(post.ball);
+---
+
+<Base
+  lang={lang}
+  title={variant.title}
+  description={variant.description}
+  paths={paths}
+  column={post.column.id}
+  schema={postSchema(lang, post, variant, set)}
+  markdown={markdownPath}
+  image={ogPath(lang, key)}
+  voice={post.column.voice}
+  article={{ published: post.date, updated: post.updated, tags: post.tags }}
+>
+  <article class="post" data-post={key} data-code={post.code}>
+    <Band lang={lang} title={variant.title} mark={mark} follow />
+
+    <div class="facts">
+      <time datetime={post.date.toISOString()}>{formatDate(post.date, lang)}</time>
+      {isoDay(post.updated) !== isoDay(post.date) && <span>{s.updated} <time datetime={post.updated.toISOString()}>{formatDate(post.updated, lang)}</time></span>}
+      <span>{s.squares(formatNumber(variant.squares))}</span>
+      <span>{s.minutes(variant.minutes)}</span>
+      <span>{isHumanVoice(variant.human) ? s.wasBy.human : s.wasBy.machine}</span>
+      <a class="facts-human" href={href(langPath(lang, '/gloss/human-content-label/'))}>{s.human} <Gauge level={variant.human} lang={lang} verbose /></a>
+    </div>
+
+    <div class="spread">
+      <aside class="toc">
+        {
+          sections.length > 1 && (
+            <nav aria-labelledby="toc">
+              <h2 id="toc">{s.toc}</h2>
+              <ol role="list">
+                {sections.map((h) => (
+                  <li>
+                    <a href={`#${h.slug}`}>{h.text}</a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )
+        }
+      </aside>
+
+      <div class="main">
+        <p class="lead">{variant.description}</p>
+        {
+          set && (
+            <nav class="in-set" aria-label={s.chapters}>
+              <p>
+                <a href={href(langPath(lang, `/sets/${set.id}/`))}>{set.data.title[lang]}</a> {s.chapterOf(chapter, set.chapters.length)}
+              </p>
+              <SetRow lang={lang} set={set} current={key} />
+            </nav>
+          )
+        }
+        <div class="prose"><Content /></div>
+
+        <section class="finish" data-finish>
+          <button type="button" class="pad" data-pad aria-pressed="false" aria-describedby="pad-hint">
+            <span>{post.column.letter}</span>
+            <b class="num" data-digits={mark.length}>{mark}</b>
+          </button>
+          <div class="finish-text">
+            <h2 data-pad-title data-done={s.pressed(post.code)}>{s.pressTitle}</h2>
+            <p id="pad-hint" data-pad-hint data-line={s.bingo} data-left-one={s.toLine(1)} data-left-many={s.toLine(99)}>{s.pressHint}</p>
+            <button type="button" class="link" data-wipe hidden>{s.unpress}</button>
+            <p class="finish-links">
+              <a href={issue}>{s.reply}</a>
+              <a href={source}>{s.edit}</a>
+            </p>
+          </div>
+        </section>
+
+        <section class="machine">
+          <h2>{s.cite}</h2>
+          <p class="citation">{citation}</p>
+          <p class="machine-links">
+            <button type="button" class="link" data-copy-md={href(markdownPath)} data-done={s.copied}><Icon name="copy" />{s.asMarkdown}</button>
+            <a href={href(markdownPath)} type="text/markdown">{s.viewMarkdown}</a>
+          </p>
+        </section>
+
+        <nav class="around" aria-label={post.column.name[lang]}>
+          {
+            neighbours.map(({ label, post: near }) => {
+              if (!near) return <span />;
+              const v = variantFor(near, lang);
+              return (
+                <a href={href(v.path)} data-follow={href(v.path)}>
+                  <span>{label} {near.code}</span>
+                  <strong lang={v.lang === lang ? undefined : localeTag[otherLang(lang)]}>{v.title}</strong>
+                </a>
+              );
+            })
+          }
+        </nav>
+      </div>
+
+      <aside class="side" aria-label={s.yourCard}><MiniCard lang={lang} cells={card(posts)} current={key} /></aside>
+    </div>
+  </article>
+</Base>

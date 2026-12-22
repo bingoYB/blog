@@ -1,0 +1,29 @@
+---
+/**
+ * Text set on manuscript paper, one character per square.
+ *
+ * Chinese needs no markup: letter-spacing fills up the rest of the square. Latin runs
+ * inside Chinese are set in Bingo Grid, whose letters are exactly half a square wide,
+ * and get a box rounded up to whole squares so the next character lands on the grid
+ * again. The text stays plain, selectable and indexable throughout.
+ */
+interface Props {
+  text: string;
+  lang: 'zh' | 'en';
+}
+const { text, lang } = Astro.props;
+
+const parts: { text: string; squares?: number }[] = [];
+if (lang === 'zh') {
+  let last = 0;
+  for (const match of text.matchAll(/[ -~]*[!-~][ -~]*/g)) {
+    if (match.index > last) parts.push({ text: text.slice(last, match.index) });
+    const run = match[0].trim();
+    parts.push({ text: run, squares: Math.ceil(run.length / 2) });
+    last = match.index + match[0].length;
+  }
+  if (last < text.length) parts.push({ text: text.slice(last) });
+}
+---
+
+{lang === 'en' ? <span class="ms-text ms-latin">{text}</span> : <span class="ms-text">{parts.map((part) => (part.squares ? <span class="ms-run" style={`--n:${part.squares}`}>{part.text}</span> : part.text))}</span>}

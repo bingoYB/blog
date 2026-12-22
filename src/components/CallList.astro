@@ -1,0 +1,45 @@
+---
+import { formatDate, formatNumber, localeTag, t, type Lang } from '../lib/i18n';
+import { variantFor, type Post } from '../lib/posts';
+import { href } from '../lib/url';
+import Gauge from './Gauge.astro';
+
+interface Props {
+  lang: Lang;
+  posts: Post[];
+  /** Heading level of the titles, so the outline stays correct on every page. */
+  level?: 2 | 3;
+}
+const { lang, posts, level = 3 } = Astro.props;
+const s = t(lang);
+const Title = `h${level}` as 'h2' | 'h3';
+---
+
+<ol class="calls" role="list">
+  {
+    posts.map((post) => {
+      const variant = variantFor(post, lang);
+      const foreign = variant.lang !== lang ? localeTag[variant.lang] : undefined;
+      return (
+        <li class="call" data-key={post.key}>
+          <span class="ball" aria-hidden="true">
+            <i>{post.column.letter}</i>
+            <b data-digits={String(post.ball).length}>{post.ball}</b>
+          </span>
+          <div class="call-body">
+            <Title lang={foreign}>
+              <a href={href(variant.path)}>{variant.title}</a>
+            </Title>
+            <p lang={foreign}>{variant.description}</p>
+          </div>
+          <p class="call-facts">
+            <time datetime={post.date.toISOString()}>{formatDate(post.date, lang)}</time>
+            <span>{s.squares(formatNumber(variant.squares))}</span>
+            <Gauge level={variant.human} lang={lang} />
+            {foreign && <span>{s.onlyIn[variant.lang]}</span>}
+          </p>
+        </li>
+      );
+    })
+  }
+</ol>
