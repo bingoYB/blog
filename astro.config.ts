@@ -6,8 +6,9 @@ import { press } from './integrations/press.mjs';
 import { site as config } from './src/site.config';
 
 // The deploy workflow passes in the address GitHub Pages reports, so the same commit
-// works on bingoyb.github.io/blog and on the custom domain.
-const site = process.env.SITE_URL || `https://${config.domain}`;
+// works on bingoyb.github.io/blog and on the custom domain. A newly added domain is
+// reported as http:// until its certificate is ready, but no page should ever say so.
+const site = (process.env.SITE_URL || `https://${config.domain}`).replace(/^http:/, 'https:');
 const base = process.env.BASE_PATH || '/';
 
 export default defineConfig({

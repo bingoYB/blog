@@ -95,10 +95,13 @@ npm run check && npm run build && npm run verify
 
 ### Custom domain
 
+The site belongs at `blog.imbingo.top`. To move it:
+
 1. Set `domain` in `src/site.config.ts`.
-2. In the repository, open Settings → Pages and enter the same domain.
+2. In the repository, open Settings → Pages and enter the same domain. Do this before touching DNS, so nobody else can claim the name in between. From now on the old address redirects to the new one.
 3. At the DNS provider, add a `CNAME` record that points the subdomain to `bingoyb.github.io`.
 4. Run the Deploy workflow again.
+5. Once GitHub has issued the certificate, tick Enforce HTTPS on the same settings page.
 
 Until the site is served from `domain`, every page is marked `noindex`, so search engines never see it under two addresses.
 

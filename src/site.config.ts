@@ -4,7 +4,7 @@
  */
 export const site = {
   /** Production host. Builds served from any other host are marked noindex. */
-  domain: 'blog.imbimbingo.top',
+  domain: 'blog.imbingo.top',
   repo: 'bingoYB/blog',
   startedAt: '2026-12-22',
   /** UTC+8. The sign is reversed in this notation. Decides which day a post belongs to. */
