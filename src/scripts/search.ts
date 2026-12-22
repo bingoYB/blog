@@ -1,7 +1,7 @@
 /** Site search. Shared by the dialog and by the tools offered to browser agents. */
 export interface Hit {
   key: string;
-  code: string;
+  column: string;
   url: string;
   lang: string;
   title: string;
@@ -28,7 +28,7 @@ export async function search(query: string, language: string = lang): Promise<Hi
   const score = (hit: Hit) => {
     let total = 0;
     for (const word of words) {
-      const inTitle = `${hit.title} ${hit.code}`.toLowerCase().includes(word);
+      const inTitle = `${hit.title} ${hit.column}`.toLowerCase().includes(word);
       const inTags = hit.tags.some((tag) => tag.toLowerCase().includes(word));
       const inLead = hit.description.toLowerCase().includes(word);
       const inText = hit.text.toLowerCase().includes(word);
@@ -77,12 +77,12 @@ async function update() {
     ...hits.slice(0, 12).map((hit) => {
       const item = document.createElement('li');
       const link = Object.assign(document.createElement('a'), { href: hit.url });
-      const code = Object.assign(document.createElement('b'), { textContent: hit.code });
+      const column = Object.assign(document.createElement('b'), { textContent: hit.column });
       const title = document.createElement('strong');
       title.append(highlight(hit.title, words));
       const text = document.createElement('span');
       text.append(excerpt(hit, words));
-      link.append(code, title, text);
+      link.append(title, column, text);
       item.append(link);
       return item;
     }),
@@ -97,6 +97,13 @@ dialog.querySelector('form')!.addEventListener('submit', (e) => {
   list.querySelector('a')?.click();
 });
 dialog.addEventListener('keydown', (e) => {
+  // While an input method is open, these keys belong to it.
+  if (e.isComposing) return;
+  if (e.key === 'Escape') {
+    // Browsers would only empty the field at first.
+    e.preventDefault();
+    return dialog.close();
+  }
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
   const stops = [input, ...list.querySelectorAll('a')];
   const next = stops.indexOf(document.activeElement as HTMLInputElement) + (e.key === 'ArrowDown' ? 1 : -1);

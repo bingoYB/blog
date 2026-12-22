@@ -2,8 +2,8 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fromHtml } from 'hast-util-from-html';
-import { toString } from 'hast-util-to-string';
 import { visit } from 'unist-util-visit';
+import { columnById } from '../src/lib/columns.ts';
 import { cutFonts } from './cut-fonts.mjs';
 import { at } from './faces.mjs';
 import { drawCards } from './og.mjs';
@@ -44,42 +44,27 @@ export function press() {
   };
 }
 
+/** A finished page: its language, its tree, and what goes on its social card. */
 async function readPage(root, file) {
   const full = path.join(root, file);
   const html = await readFile(full, 'utf8');
   const tree = fromHtml(html);
-  const page = { path: full, file, html, tree, lang: 'zh', card: undefined };
   const meta = {};
-  let number = '';
-  let level = 0;
-  let slogan = '';
-  const called = [];
-  visit(tree, 'element', (node) => {
-    const { properties = {}, tagName } = node;
-    const names = properties.className ?? [];
-    if (tagName === 'html') page.lang = String(properties.lang).startsWith('zh') ? 'zh' : 'en';
+  const found = { lang: 'zh', rows: [], level: undefined, label: '', key: undefined };
+  visit(tree, 'element', ({ tagName, properties = {} }) => {
+    if (tagName === 'html') found.lang = String(properties.lang).startsWith('zh') ? 'zh' : 'en';
     if (tagName === 'meta' && properties.property) meta[properties.property] = properties.content;
-    if (names.includes('band-mark')) number = toString(node).trim();
-    if (names.includes('facts-human')) level = countFilled(node);
-    if (tagName === 'h1') slogan ||= toString(node).trim().replace(/\s+/g, ' ');
-    if (names.includes('cell-called')) called.push(toString(node).match(/\d+/)[0]);
+    if (properties.dataText) found.rows.push(properties.dataText);
+    if (properties.dataPost) found.key = properties.dataPost;
+    if (properties.dataHuman !== undefined && found.level === undefined) [found.level, found.label] = [Number(properties.dataHuman), properties.title];
   });
+  const { lang, rows, level, label, key } = found;
+  const page = { path: full, file, html, tree, lang, card: undefined };
   const image = meta['og:image'] && decodeURIComponent(new URL(meta['og:image']).pathname).match(/\/(og\/.+)$/)?.[1];
-  if (!image) return page;
-  if (called.length) page.card = { kind: 'home', file: image, title: slogan, called, site: '', label: '' };
-  else if (!image.endsWith('/home.png')) {
-    const label = page.lang === 'zh' ? `活人含量 ${level}/5` : `Human content ${level}/5`;
-    page.card = { kind: 'post', file: image, title: meta['og:title'], number, site: meta['og:site_name'], label, level, lang: page.lang };
-  }
+  const card = { file: image, site: meta['og:site_name'] };
+  if (rows.length) page.card = { ...card, kind: 'home', rows };
+  if (key) page.card = { ...card, kind: 'post', title: meta['og:title'], level, label, hour: columnById(key.split('/')[0]).hour };
   return page;
-}
-
-function countFilled(node) {
-  let n = 0;
-  visit(node, 'element', (child) => {
-    if (child.tagName === 'i' && child.properties?.className?.includes('on')) n++;
-  });
-  return n;
 }
 
 async function sources(folder) {

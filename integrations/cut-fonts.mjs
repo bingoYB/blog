@@ -31,50 +31,43 @@ const LATIN = [
 const isWide = (char) => char === '·' || (char >= '\u2010' && !/\s/u.test(char));
 const wide = (text) => new Set([...text].filter(isWide));
 
-const BOLD_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'b', 'strong', 'th', 'dt']);
-const BOLD_CLASSES = new Set(['ms', 'brand', 'col-head', 'draw', 'note-label', 'shout', 'mini-title', 'in-set', 'toc', 'callbar', 'around']);
+/** Text in the display face. Keep this in step with the selector for it in site.css. */
+const DISPLAY_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'b', 'th', 'dt', 'button']);
+const DISPLAY_CLASSES = new Set(['brand', 'links', 'tool', 'time', 'intro', 'machine-links', 'spot', 'around', 'note-label', 'shade-line']);
+/** Chinese has no bold here, so these switch faces as well. */
+const EMPHASIS = new Set(['strong', 'em']);
 const classes = (node) => node.properties?.className ?? [];
 
-/** Which characters a page sets in the text, bold and handwriting faces. */
+/** Which characters a page sets in the display face and which in the text face. */
 export function charactersOf(tree, lang) {
-  const sets = { text: new Set(), bold: new Set(), hand: new Set() };
-  let voice = 'type';
+  const sets = { display: new Set(), text: new Set() };
   const add = (role, text) => wide(text).forEach((char) => sets[role].add(char));
 
   visitParents(tree, (node, parents) => {
     if (node.type === 'element') {
-      if (node.tagName === 'html') voice = node.properties.dataVoice ?? 'type';
       // Scripts swap in labels kept in attributes, sometimes inside a heading.
       for (const [name, value] of Object.entries(node.properties ?? {})) {
-        if (typeof value === 'string' && /^(data|placeholder|ariaLabel)/.test(name)) {
-          add('text', value);
-          if (/^data/.test(name)) add('bold', value);
-        }
+        if (typeof value === 'string' && /^(data|placeholder)/.test(name)) for (const role of ['display', 'text']) add(role, value);
       }
     }
     if (node.type !== 'text' || !/\S/.test(node.value)) return;
     const chain = parents.filter((p) => p.type === 'element');
     if (chain.some((p) => ['script', 'style', 'head', 'template'].includes(p.tagName))) return;
-    const bold = chain.some((p) => BOLD_TAGS.has(p.tagName) || classes(p).some((c) => BOLD_CLASSES.has(c)));
-    const hand = voice === 'hand' && lang === 'zh' && chain.some((p) => classes(p).some((c) => c === 'prose' || c === 'lead')) && !chain.some((p) => p.tagName === 'code' || p.tagName === 'pre');
-    if (bold) add('bold', node.value);
-    // Fangsong brings its own Latin letters, so here every character counts.
-    if (hand && !bold) [...node.value].filter((char) => char.trim()).forEach((char) => sets.hand.add(char));
-    // Links in the contents and the "in this set" row are bold only some of the time.
-    if (!hand && (!bold || chain.some((p) => classes(p).some((c) => ['toc', 'in-set', 'around', 'callbar', 'col-head'].includes(c))))) add('text', node.value);
+    const chinese = String(chain.findLast((p) => p.properties?.lang)?.properties.lang ?? lang).startsWith('zh');
+    const display = chain.some((p) => DISPLAY_TAGS.has(p.tagName) || (chinese && EMPHASIS.has(p.tagName)) || classes(p).some((c) => DISPLAY_CLASSES.has(c)));
+    add(display ? 'display' : 'text', node.value);
   });
   return sets;
 }
 
 /**
- * "Plex" is a Reserved Font Name. The Open Font License allows cutting the font, but the
- * result is a modified version and must not carry that name. The replacements have the
- * same length, so every offset in the table stays valid.
+ * "Source" is a Reserved Font Name. The Open Font License allows cutting the font, but the
+ * result is a modified version and must not carry that name. The replacement has the same
+ * length, so every offset in the table stays valid.
  */
-const RENAMED = [
-  ['IBM Plex', 'Grid Cut'],
-  ['IBMPlex', 'GridCut'],
-];
+const RENAMED = ['Source', 'Shadow'];
+/** Family, unique id, full name and their relatives. Copyright notices stay as they are. */
+const NAMES = new Set([1, 3, 4, 6, 16, 21, 25]);
 const utf16 = (text) => Buffer.from(text, 'utf16le').swap16();
 
 function rename(sfnt) {
@@ -84,16 +77,11 @@ function rename(sfnt) {
   const strings = table.readUInt16BE(4);
   for (let i = 0; i < table.readUInt16BE(2); i++) {
     const record = 6 + i * 12;
-    const [platform, id] = [table.readUInt16BE(record), table.readUInt16BE(record + 6)];
-    // Copyright and trademark notices have to stay as they are.
-    if (id === 0 || id === 7) continue;
+    if (!NAMES.has(table.readUInt16BE(record + 6))) continue;
     const start = strings + table.readUInt16BE(record + 10);
     const text = table.subarray(start, start + table.readUInt16BE(record + 8));
-    for (const [from, to] of RENAMED) {
-      const [needle, value] = platform === 1 ? [Buffer.from(from), Buffer.from(to)] : [utf16(from), utf16(to)];
-      const at = text.indexOf(needle);
-      if (at >= 0) value.copy(text, at);
-    }
+    const [from, to] = RENAMED.map(table.readUInt16BE(record) === 1 ? (name) => Buffer.from(name) : utf16);
+    for (let at = text.indexOf(from); at >= 0; at = text.indexOf(from)) to.copy(text, at);
   }
   return sfnt;
 }
@@ -134,11 +122,12 @@ export async function cutFonts(pages, { dir, base, extra, log }) {
   };
 
   const latin = [];
-  for (const face of faces.filter((f) => f.kind === 'latin')) latin.push({ face, ...(await press(face, LATIN)) });
+  // List markers and the like are a person, on English pages too.
+  for (const face of faces.filter((f) => f.kind === 'latin')) latin.push({ face, ...(await press(face, face.role === 'display' ? [...LATIN, '人'] : LATIN)) });
 
   for (const page of pages) page.chars = charactersOf(page.tree, page.lang);
   const chinese = pages.filter((page) => page.lang === 'zh');
-  for (const page of chinese) wide(extra).forEach((char) => (page.chars.text.add(char), page.chars.bold.add(char)));
+  for (const page of chinese) wide(extra).forEach((char) => (page.chars.text.add(char), page.chars.display.add(char)));
 
   for (const face of faces.filter((f) => f.kind === 'cjk')) {
     const users = chinese.filter((page) => page.chars[face.role].size);
@@ -147,7 +136,7 @@ export async function cutFonts(pages, { dir, base, extra, log }) {
     const enough = Math.max(3, users.length * 0.25);
     const shared = new Set([...count].filter(([, n]) => n >= enough).map(([char]) => char));
     const core = shared.size ? await press(face, shared) : undefined;
-    log(`${face.family} ${face.weight}: ${shared.size} shared characters, ${core ? Math.round(core.bytes / 1024) : 0} KB`);
+    log(`${face.family}: ${shared.size} shared characters, ${core ? Math.round(core.bytes / 1024) : 0} KB`);
 
     for (const page of pages) {
       const own = [...page.chars[face.role]].filter((char) => page.lang !== 'zh' || !shared.has(char));
@@ -159,7 +148,8 @@ export async function cutFonts(pages, { dir, base, extra, log }) {
 
   for (const page of pages) {
     const rules = [...latin.map((f) => fontFace(f.face, f.url)), ...page.cjk.map((f) => fontFace(f.face, f.url, { family: f.family }))];
-    const first = page.lang === 'zh' ? page.cjk : latin.filter(({ face }) => face.family === 'Cut Sans' && face.style === 'normal');
+    // Titles come first: they are the largest thing on every page.
+    const first = [...latin.filter(({ face }) => face.role === 'display' || (page.lang === 'en' && face.role === 'text' && face.weight === 400 && face.style === 'normal')), ...page.cjk.filter(() => page.lang === 'zh')];
     page.fonts = { css: rules.join(''), preload: first.map((f) => f.url), bytes: page.cjk.reduce((sum, f) => sum + f.bytes, 0) };
   }
   return { files: written.size, bytes: [...written.values()].reduce((a, b) => a + b, 0) };

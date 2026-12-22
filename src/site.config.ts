@@ -18,13 +18,11 @@ export const site = {
     role: { zh: '前端工程师', en: 'Front-end engineer' },
   },
 
-  name: { zh: 'Bingo 的格子', en: 'Bingo’s Squares' },
-  slogan: {
-    zh: '格子是机器印的，墨是人按的。',
-    en: 'Machines print the grid. People leave the ink.',
-  },
+  name: { zh: 'Bingo 有影子', en: 'Bingo Has a Shadow' },
+  /** The giant letters on the front page, one entry per line. */
+  slogan: { zh: ['活人', '有影子'], en: ['The living', 'cast shadows'] },
   description: {
-    zh: 'Bingo 的个人博客。日记、不定期周刊、技术笔记、成套的技术标准译注，还有放不进前四格的怪东西。每篇都标明有几成是活人写的。',
+    zh: 'Bingo 的个人博客。日记、不定期周刊、技术笔记、成套的技术标准译注，还有放不进别处的怪东西。每篇都标明有几成是活人写的。',
     en: 'Bingo’s personal blog: a diary, an irregular weekly, technical notes, annotated guides to web standards, and things that fit nowhere else. Every post says how much of it a human wrote.',
   },
 

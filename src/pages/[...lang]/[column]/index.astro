@@ -1,6 +1,6 @@
 ---
-import Band from '../../../components/Band.astro';
-import CallList from '../../../components/CallList.astro';
+import Crowd from '../../../components/Crowd.astro';
+import Hall from '../../../components/Hall.astro';
 import SetRow from '../../../components/SetRow.astro';
 import Base from '../../../layouts/Base.astro';
 import { columnById, columns } from '../../../lib/columns';
@@ -17,12 +17,12 @@ const s = t(lang);
 const posts = newestFirst((await allPosts()).filter((post) => post.column.id === column.id));
 const sets = (await allSets()).filter((set) => set.chapters.some((chapter) => chapter.post?.column.id === column.id));
 const paths = { zh: `/${column.id}/`, en: `/en/${column.id}/` };
-const title = column.what[lang];
 ---
 
-<Base lang={lang} title={title} description={column.blurb[lang]} paths={paths} column={column.id} schema={columnSchema(lang, column, posts.map((post) => ({ post, variant: variantFor(post, lang) })))}>
-  <Band lang={lang} title={title} mark={column.letter} />
-  <p class="column-blurb">{column.blurb[lang]}</p>
+<Base lang={lang} title={column.what[lang]} description={column.blurb[lang]} paths={paths} section={`/${column.id}/`} schema={columnSchema(lang, column, posts.map((post) => ({ post, variant: variantFor(post, lang) })))}>
+  <Hall title={column.name[lang]} human={5} what={column.what[lang]} sign>
+    <p class="hall-text">{column.blurb[lang]}</p>
+  </Hall>
   {
     sets.map((set) => (
       <section class="block set">
@@ -33,6 +33,6 @@ const title = column.what[lang];
     ))
   }
   <section class="block">
-    {posts.length ? <CallList lang={lang} posts={posts} level={2} /> : <p class="empty">{s.empty}</p>}
+    {posts.length ? <Crowd lang={lang} posts={posts} level={2} /> : <p class="empty">{s.empty}</p>}
   </section>
 </Base>

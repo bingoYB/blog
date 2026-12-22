@@ -1,12 +1,14 @@
 ---
 title: Draw a circle, prove you’re alive
-description: A sheet of squared paper and one circle. If it’s too round, a machine drew it. If it wobbles, that’s you. Keep yours as your own stamp on this site.
+description: Draw one circle in the sky. If it’s too round, a machine drew it. If it wobbles, that’s you. Hang it up, and it becomes the sun on this site.
 human: 0
 ---
 
 ::toy{name=circle}
 
 A circle drawn with a compass scores 0. Only a hand gets points, and the shakier the hand, the higher the score. There are not many chances to win by drawing badly.
+
+Games about drawing circles are nothing new. The one on [neal.fun](https://neal.fun/perfect-circle/) rewards the roundest. This one works the other way round.
 
 ## How the score works
 
@@ -24,6 +26,6 @@ No. Press “Let the machine draw” and you will see an honest one. A dishonest
 
 So it proves nothing. It is just for fun. The [human content](/en/gloss/human-content-label/) label works the same way: it is there, and you can believe it or not.
 
-## Use it as a stamp
+## Hang it in the sky
 
-If you like the shape, press “Make it my stamp”. From then on, every dab of ink you leave on this site will have that shape. It is kept only in your own browser and disappears when you clear your browsing data.
+If you like the shape, press “Hang it in the sky”. From then on, the sun and the moon on this site will have that shape. It is kept only in your own browser and disappears when you clear your browsing data. When you have had enough of it, press “Back to a round one”.

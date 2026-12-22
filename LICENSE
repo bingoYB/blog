@@ -28,5 +28,5 @@ Two parts of this repository have licences of their own:
                     4.0 International (CC BY-NC-SA 4.0)
                     https://creativecommons.org/licenses/by-nc-sa/4.0/
 
-  assets/fonts/     Fonts. SIL Open Font License 1.1, see public/fonts/OFL.txt
-  public/fonts/
+  public/fonts/     Fonts, and those that a build adds to this folder.
+                    SIL Open Font License 1.1, see public/fonts/OFL.txt

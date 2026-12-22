@@ -1,8 +1,10 @@
-import { InkLayer } from '../ink';
-import { calm, inkColor, isDark, LOOK, read, write } from '../store';
+import { hexOf, orbShape, toneOf, type Tone } from '../../lib/day';
+import { person } from '../../lib/person';
+import { LIGHT, light } from '../sky';
+import { calm, read, write } from '../store';
 
 /**
- * <toy-circle>: draw a circle, get told how human it is, keep it as your stamp.
+ * <toy-circle>: draw a circle in the sky, get told how human it is, keep it as your sun.
  * Used by /odds/draw-a-circle/.
  */
 interface Point {
@@ -19,7 +21,7 @@ interface Circle {
 const zh = document.documentElement.lang.startsWith('zh');
 const T = zh
   ? {
-      sheet: '画圈用的格子纸',
+      sky: '画圈用的一块天空',
       prompt: '在这里画一个圈',
       label: '活人含量 %',
       open: '还没画成一圈，再来一次。',
@@ -29,10 +31,10 @@ const T = zh
       speed: '快慢起伏',
       machine: '让机器画一个',
       again: '重画',
-      stamp: '当作我的印章',
-      stamped: '好了。往后你在这个站按下的墨，都长这样。',
-      reset: '换回圆头',
-      wasReset: '换回来了，又是圆圆的一点。',
+      hang: '挂到天上去',
+      hung: '挂上去了。往后你在这个站看到的太阳和月亮，都长这样。',
+      reset: '换回圆的',
+      wasReset: '换回来了，又是圆圆的一个。',
       verdicts: [
         [4, '机器。圆得没有一点破绽。'],
         [24, '手很稳，稳得有点可疑。'],
@@ -42,7 +44,7 @@ const T = zh
       ] as [number, string][],
     }
   : {
-      sheet: 'Squared paper for drawing on',
+      sky: 'A patch of sky to draw on',
       prompt: 'Draw a circle here',
       label: 'Human content, %',
       open: 'That is not a full circle yet. Try again.',
@@ -52,10 +54,10 @@ const T = zh
       speed: 'Unevenness of speed',
       machine: 'Let the machine draw',
       again: 'Start over',
-      stamp: 'Make it my stamp',
-      stamped: 'Done. Every dab you leave on this site will look like this.',
-      reset: 'Back to the round tip',
-      wasReset: 'Back to a plain round dab.',
+      hang: 'Hang it in the sky',
+      hung: 'There it is. From now on, this is what the sun and the moon look like to you here.',
+      reset: 'Back to a round one',
+      wasReset: 'Back to a plain round one.',
       verdicts: [
         [4, 'Machine. There is not one flaw in it.'],
         [24, 'A steady hand. Suspiciously steady.'],
@@ -124,7 +126,7 @@ function judge(points: Point[]) {
   return { line, circle, off, speed, closed: turns(line, circle) >= 0.86, score: Math.min(100, Math.round(off * 1400 + Math.min(30, speed * 45))) };
 }
 
-/** 64 radii around the centre, 1 being the mean: the outline the ink shader reads. */
+/** 64 radii around the centre, 1 being the mean: the shape orbShape() cuts out. */
 function outline(line: Point[], c: Circle): number[] {
   const bins = Array.from({ length: 64 }, () => [] as number[]);
   for (const p of resample(line, 720)) {
@@ -143,17 +145,22 @@ function outline(line: Point[], c: Circle): number[] {
   return filled.map((value) => Number(Math.min(1.45, Math.max(0.55, value)).toFixed(3)));
 }
 
+const tone = (name: Tone) => hexOf(toneOf(light(), name));
+
 customElements.define(
   'toy-circle',
   class extends HTMLElement {
     #points: Point[] = [];
     #result?: ReturnType<typeof judge>;
-    #layer?: InkLayer;
     #run = 0;
 
     connectedCallback() {
       this.innerHTML = `
-        <div class="circle-sheet"><canvas role="img" aria-label="${T.sheet}"></canvas><p>${T.prompt}</p></div>
+        <div class="circle-sky">
+          <svg class="person" viewBox="0 0 100 100" aria-hidden="true"><path class="person-cast" d="${person()}"/><path d="${person()}"/></svg>
+          <p>${T.prompt}</p>
+          <canvas role="img" aria-label="${T.sky}"></canvas>
+        </div>
         <div class="circle-panel">
           <div role="status">
             <p class="circle-score"><span>${T.label}</span><b>?</b></p>
@@ -161,17 +168,16 @@ customElements.define(
           </div>
           <dl hidden><div><dt>${T.off}</dt><dd></dd></div><div><dt>${T.speed}</dt><dd></dd></div></dl>
           <div class="circle-actions">
-            <button type="button" data-do="stamp" hidden>${T.stamp}</button>
+            <button type="button" data-do="hang" hidden>${T.hang}</button>
             <button type="button" data-do="machine">${T.machine}</button>
             <button type="button" data-do="again" hidden>${T.again}</button>
             <button type="button" data-do="reset" hidden>${T.reset}</button>
           </div>
         </div>`;
-      const sheet = this.querySelector<HTMLElement>('.circle-sheet')!;
-      const canvas = sheet.querySelector('canvas')!;
+      const canvas = this.querySelector('canvas')!;
       const place = (e: PointerEvent): Point => {
-        const box = sheet.getBoundingClientRect();
-        return { x: e.clientX - box.left - sheet.clientLeft, y: e.clientY - box.top - sheet.clientTop, t: e.timeStamp };
+        const box = canvas.getBoundingClientRect();
+        return { x: e.clientX - box.left, y: e.clientY - box.top, t: e.timeStamp };
       };
 
       canvas.addEventListener('pointerdown', (e) => {
@@ -179,7 +185,7 @@ customElements.define(
         canvas.setPointerCapture(e.pointerId);
         this.#clear();
         this.#points = [place(e)];
-        sheet.classList.add('is-used');
+        this.#sky.classList.add('is-used');
       });
       canvas.addEventListener('pointermove', (e) => {
         if (!canvas.hasPointerCapture(e.pointerId) || !this.#points.length) return;
@@ -195,35 +201,37 @@ customElements.define(
       canvas.addEventListener('pointerup', done);
       canvas.addEventListener('pointercancel', done);
 
-      this.addEventListener('click', (e) => {
-        const action = (e.target as HTMLElement).dataset.do;
-        if (action === 'machine') this.#machine();
-        if (action === 'again') this.#clear(true);
-        if (action === 'stamp') this.#stamp();
-        if (action === 'reset') {
-          write({ mark: undefined });
-          document.documentElement.dispatchEvent(new Event(LOOK));
+      const actions: Record<string, () => void> = {
+        machine: () => this.#machine(),
+        again: () => this.#clear(true),
+        hang: () => this.#hang(),
+        reset: () => {
+          write({ orb: undefined });
+          document.documentElement.style.removeProperty('--orb-shape');
           this.#clear(true);
           this.#say(T.wasReset);
-        }
-      });
-      new ResizeObserver(() => this.#paint()).observe(sheet);
-      document.documentElement.addEventListener(LOOK, () => this.#paint());
+        },
+      };
+      this.addEventListener('click', (e) => actions[(e.target as HTMLElement).dataset.do ?? '']?.());
+      new ResizeObserver(() => this.#paint()).observe(canvas);
+      document.documentElement.addEventListener(LIGHT, () => this.#paint());
       this.#buttons();
+    }
+
+    get #sky() {
+      return this.querySelector<HTMLElement>('.circle-sky')!;
     }
 
     #button = (name: string) => this.querySelector<HTMLButtonElement>(`[data-do="${name}"]`)!;
 
     #buttons() {
-      this.#button('stamp').hidden = !this.#result || this.#result.score < 5;
+      this.#button('hang').hidden = !this.#result || this.#result.score < 5;
       this.#button('again').hidden = !this.#points.length;
-      this.#button('reset').hidden = !read().mark;
+      this.#button('reset').hidden = !read().orb;
     }
 
     #say(text: string, score = '?') {
-      const number = this.querySelector<HTMLElement>('.circle-score b')!;
-      number.textContent = score;
-      number.dataset.digits = String(score.length);
+      this.querySelector('.circle-score b')!.textContent = score;
       this.querySelector('.circle-verdict')!.textContent = text;
     }
 
@@ -231,9 +239,8 @@ customElements.define(
       this.#run++;
       this.#points = [];
       this.#result = undefined;
-      this.#layer?.clear();
       this.querySelector('dl')!.hidden = true;
-      if (all) this.querySelector('.circle-sheet')!.classList.remove('is-used');
+      if (all) this.#sky.classList.remove('is-used');
       this.#say(T.idle);
       this.#paint();
       this.#buttons();
@@ -263,12 +270,12 @@ customElements.define(
     async #machine() {
       this.#clear();
       const run = this.#run;
-      const sheet = this.querySelector<HTMLElement>('.circle-sheet')!;
-      sheet.classList.add('is-used');
-      const [w, h] = [sheet.clientWidth, sheet.clientHeight];
+      const sky = this.#sky;
+      sky.classList.add('is-used');
+      const [w, h] = [sky.clientWidth, sky.clientHeight * 0.88];
       const at = (k: number): Point => {
         const angle = k * 2 * Math.PI - Math.PI / 2;
-        return { x: w / 2 + Math.cos(angle) * h * 0.36, y: h / 2 + Math.sin(angle) * h * 0.36, t: k * 1000 };
+        return { x: w / 2 + Math.cos(angle) * h * 0.38, y: h / 2 + Math.sin(angle) * h * 0.38, t: k * 1000 };
       };
       const start = performance.now();
       for (let drawn = 0; drawn <= 240; ) {
@@ -281,24 +288,30 @@ customElements.define(
       this.#finish();
     }
 
-    #stamp() {
+    /** The drawing leaves the page and takes the place of the sun. */
+    async #hang() {
       if (!this.#result) return;
-      const { line, circle } = this.#result;
-      const mark = outline(line, circle);
-      write({ mark });
-      const sheet = this.querySelector<HTMLElement>('.circle-sheet')!;
-      const layer = (this.#layer ??= new InkLayer(sheet));
-      this.#points = [];
-      this.#result = undefined;
-      this.#paint();
-      layer.shape(mark);
-      const dab = layer.press({ x: circle.x, y: circle.y, r0: circle.r * 0.92, rgb: inkColor(), own: true, rot: 0 });
-      setTimeout(() => layer.lift(dab), calm() ? 0 : 280);
-      this.querySelector('dl')!.hidden = true;
-      this.#say(T.stamped, '✓');
-      this.#buttons();
-      this.#button('again').hidden = false;
-      document.documentElement.dispatchEvent(new Event(LOOK));
+      const { line, circle, score } = this.#result;
+      const orb = outline(line, circle);
+      const shape = orbShape(orb);
+      const from = this.#sky.getBoundingClientRect();
+      write({ orb });
+      this.#clear(true);
+      this.#say(T.hung, String(score));
+      if (!calm()) {
+        const goal = document.querySelector('[data-sun]')!.getBoundingClientRect();
+        const size = circle.r * 3;
+        const [x, y] = [from.left + circle.x, from.top + circle.y];
+        const kite = document.createElement('div');
+        kite.className = 'kite';
+        Object.assign(kite.style, { left: `${x - size / 2}px`, top: `${y - size / 2}px`, width: `${size}px`, height: `${size}px`, clipPath: shape });
+        document.body.append(kite);
+        const [dx, dy] = [goal.left + goal.width / 2 - x, goal.top + goal.height / 2 - y];
+        const flight = kite.animate({ transform: ['none', `translate(${dx}px, ${dy}px) scale(${(goal.width * 1.5) / size})`] }, { duration: 900, easing: 'cubic-bezier(0.5, -0.15, 0.25, 1)' });
+        await flight.finished;
+        kite.remove();
+      }
+      document.documentElement.style.setProperty('--orb-shape', shape);
     }
 
     #paint() {
@@ -312,28 +325,31 @@ customElements.define(
       const g = canvas.getContext('2d')!;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, w, h);
-      const ink = `rgb(${inkColor().map((c) => Math.round(c * 255)).join(' ')})`;
       g.lineCap = g.lineJoin = 'round';
-      g.strokeStyle = ink;
-      if (isDark()) {
-        g.shadowColor = ink;
-        g.shadowBlur = 18;
-      }
       const p = this.#points;
-      for (let i = 1; i < p.length; i++) {
-        const speed = Math.hypot(p[i]!.x - p[i - 1]!.x, p[i]!.y - p[i - 1]!.y) / Math.max(1, p[i]!.t - p[i - 1]!.t);
-        g.lineWidth = 13 - Math.min(6, speed * 3);
-        g.beginPath();
-        g.moveTo(p[i - 1]!.x, p[i - 1]!.y);
-        g.lineTo(p[i]!.x, p[i]!.y);
-        g.stroke();
+      if (!p.length) return;
+      if (!this.#result) {
+        // Fast strokes are thin, as with a real brush.
+        g.strokeStyle = tone('ink');
+        for (let i = 1; i < p.length; i++) {
+          const speed = Math.hypot(p[i]!.x - p[i - 1]!.x, p[i]!.y - p[i - 1]!.y) / Math.max(1, p[i]!.t - p[i - 1]!.t);
+          g.lineWidth = 13 - Math.min(6, speed * 3);
+          g.beginPath();
+          g.moveTo(p[i - 1]!.x, p[i - 1]!.y);
+          g.lineTo(p[i]!.x, p[i]!.y);
+          g.stroke();
+        }
+        return;
       }
-      if (!this.#result) return;
-      // The ideal circle, and a tick for every place the hand left it.
+      // Once the line is closed, it is a sun.
       const { circle: c, line } = this.#result;
-      g.shadowBlur = 0;
-      g.strokeStyle = getComputedStyle(this).color;
-      g.lineWidth = 1.5;
+      g.fillStyle = tone('orb');
+      g.beginPath();
+      line.forEach((q) => g.lineTo(q.x, q.y));
+      g.fill();
+      // The ideal circle, and a tick for every place the hand left it.
+      g.strokeStyle = tone('ink');
+      g.lineWidth = 2;
       g.beginPath();
       g.arc(c.x, c.y, c.r, 0, Math.PI * 2);
       for (const q of line) {

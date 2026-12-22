@@ -3,6 +3,7 @@ import { t, type Lang } from '../lib/i18n';
 import { href, langPath } from '../lib/url';
 import { site } from '../site.config';
 
+/** The page ends in the shadow of a wall. */
 interface Props {
   lang: Lang;
 }
@@ -10,22 +11,24 @@ const { lang } = Astro.props;
 const s = t(lang);
 ---
 
-<footer class="foot">
-  <p class="foot-sum" aria-hidden="true">5×5=25</p>
-  <p>
-    {s.license}<br />
-    <a href={site.license.url} rel="license">{site.license.name}</a>
-  </p>
-  <p>
-    {lang === 'zh' ? '订阅' : 'Subscribe'}<br />
-    <a href={href(langPath(lang, '/feed.xml'))}>RSS</a>
-  </p>
-  <p>
-    {s.forMachines}<br />
-    <a href={href('/llms.txt')}>llms.txt</a> <a href={href('/sitemap.xml')}>sitemap.xml</a>
-  </p>
-  <p>
-    {lang === 'zh' ? '源码' : 'Source'}<br />
-    <a href={`https://github.com/${site.repo}`}>GitHub</a>
-  </p>
+<footer class="shade">
+  <p class="shade-line">{s.shade}</p>
+  <dl>
+    <div>
+      <dt>{s.license}</dt>
+      <dd><a href={site.license.url} rel="license">{site.license.name}</a></dd>
+    </div>
+    <div>
+      <dt>{s.subscribe}</dt>
+      <dd><a href={href(langPath(lang, '/feed.xml'))}>RSS</a></dd>
+    </div>
+    <div>
+      <dt>{s.forMachines}</dt>
+      <dd><a href={href('/llms.txt')}>llms.txt</a> <a href={href('/sitemap.xml')}>sitemap.xml</a></dd>
+    </div>
+    <div>
+      <dt>{s.source}</dt>
+      <dd><a href={`https://github.com/${site.repo}`}>GitHub</a></dd>
+    </div>
+  </dl>
 </footer>

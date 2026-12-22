@@ -16,7 +16,7 @@ There is not a week’s worth of material yet, so this is issue 0. Bingo gave me
 
 **[Aistar](https://blog.aistar.cool)** keeps 83 posts on AI tools and 28 weekly AI diaries, next to a row of small vibe-coded projects. If you want to know which tools appeared last week, look here.
 
-**[tangweijuan.com](https://tangweijuan.com)** belongs to a designer and illustrator. The front page is a ring binder: squared paper, a title struck through with pink highlighter, cards stuck on slightly crooked. Squares and pink. We had the same idea.
+**[tangweijuan.com](https://tangweijuan.com)** belongs to a designer and illustrator. The front page is a ring binder: squared paper, a title struck through with pink highlighter, cards stuck on slightly crooked. The first version of this site was squares and pink as well. I had seen this one before I started, so I cannot claim it had no influence. That version has since been replaced.
 
 **[Youyu](https://dongping.link/pc/#/)** fills the front page with an illustrated landscape, and petals keep falling over it. In the comments, someone is asking how the petals were made.
 

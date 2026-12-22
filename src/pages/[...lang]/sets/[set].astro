@@ -1,6 +1,6 @@
 ---
-import Band from '../../../components/Band.astro';
-import CallList from '../../../components/CallList.astro';
+import Crowd from '../../../components/Crowd.astro';
+import Hall from '../../../components/Hall.astro';
 import SetRow from '../../../components/SetRow.astro';
 import Base from '../../../layouts/Base.astro';
 import { langFromParam, langParam, langs, t } from '../../../lib/i18n';
@@ -19,33 +19,38 @@ const written = set.chapters.map((c) => c.post).filter((p): p is Post => Boolean
 const paths = { zh: `/sets/${set.id}/`, en: `/en/sets/${set.id}/` };
 ---
 
-<Base lang={lang} title={set.data.title[lang]} description={set.data.description[lang]} paths={paths} column={written[0]?.column.id} schema={setSchema(lang, set)}>
-  <Band lang={lang} title={set.data.title[lang]} mark={`${written.length}/${set.chapters.length}`} />
-  <p class="column-blurb">{set.data.description[lang]}</p>
+<Base lang={lang} title={set.data.title[lang]} description={set.data.description[lang]} paths={paths} section={written[0] && `/${written[0].column.id}/`} schema={setSchema(lang, set)}>
+  <Hall title={set.data.title[lang]} human={5}>
+    <p class="hall-text">{set.data.description[lang]}</p>
+  </Hall>
   <section class="block"><SetRow lang={lang} set={set} /></section>
-  <section class="block">
-    <header class="block-head"><h2>{s.chapters}</h2></header>
-    <CallList lang={lang} posts={written} />
+  <section class="block" aria-labelledby="chapters">
+    <header class="block-head"><h2 id="chapters">{s.chapters}</h2></header>
+    <Crowd lang={lang} posts={written} />
   </section>
   {
-    set.data.terms.length > 0 && (
-      <section class="block">
-        <header class="block-head"><h2>{s.terms}</h2></header>
-        <div class="table prose" tabindex="0" role="group" aria-label={s.terms}>
-          <table>
-            <thead><tr><th scope="col">{s.termSource}</th><th scope="col">{s.termHere}</th><th scope="col">{s.termNote}</th></tr></thead>
-            <tbody>{set.data.terms.map((term) => <tr><td lang="en">{term.en}</td><td lang="zh-CN">{term.zh}</td><td>{term.note?.[lang]}</td></tr>)}</tbody>
-          </table>
+    (set.data.terms.length > 0 || set.data.sources.length > 0) && (
+      <div class="block">
+        <div class="sheet sheet-wide">
+          {set.data.terms.length > 0 && (
+            <section class="prose">
+              <h2 id="terms">{s.terms}</h2>
+              <div class="table" tabindex="0" role="group" aria-labelledby="terms">
+                <table>
+                  <thead><tr><th scope="col">{s.termSource}</th><th scope="col">{s.termHere}</th><th scope="col">{s.termNote}</th></tr></thead>
+                  <tbody>{set.data.terms.map((term) => <tr><td lang="en">{term.en}</td><td lang="zh-CN">{term.zh}</td><td>{term.note?.[lang]}</td></tr>)}</tbody>
+                </table>
+              </div>
+            </section>
+          )}
+          {set.data.sources.length > 0 && (
+            <section class="prose">
+              <h2>{s.sources}</h2>
+              <ul>{set.data.sources.map((source) => <li><a href={source.url}>{source.title}</a>{lang === 'zh' ? '，' : ', '}{source.version}{lang === 'zh' ? '，' : ', '}{source.license}</li>)}</ul>
+            </section>
+          )}
         </div>
-      </section>
-    )
-  }
-  {
-    set.data.sources.length > 0 && (
-      <section class="block">
-        <header class="block-head"><h2>{s.sources}</h2></header>
-        <ul class="sources" role="list">{set.data.sources.map((source) => <li><a href={source.url}>{source.title}</a> <span>{source.version}</span> <span>{source.license}</span></li>)}</ul>
-      </section>
+      </div>
     )
   }
 </Base>

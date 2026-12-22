@@ -1,8 +1,5 @@
-/**
- * "Squares" are the unit of length on this site. In Chinese, writing is called
- * climbing the squares (爬格子): one Chinese character or punctuation mark fills one
- * square of manuscript paper, and Latin letters go two to a square.
- */
+import type { Lang } from './i18n';
+
 const CJK = /[\u3000-\u303f\u3400-\u9fff\uf900-\ufaff\uff00-\uffef\u2014\u2018\u2019\u201c\u201d\u2026]/g;
 
 /** Strip Markdown syntax that nobody reads aloud. */
@@ -22,16 +19,18 @@ export function plainText(markdown: string): string {
     .trim();
 }
 
-export function countSquares(markdown: string): number {
+function count(markdown: string) {
   const text = plainText(markdown);
-  const cjk = text.match(CJK)?.length ?? 0;
-  const latin = text.replace(CJK, ' ').match(/[^\s]+/g) ?? [];
-  return cjk + latin.reduce((sum, word) => sum + Math.ceil(word.length / 2), 0);
+  return { cjk: text.match(CJK)?.length ?? 0, words: text.replace(CJK, ' ').match(/[^\s]+/g)?.length ?? 0 };
+}
+
+/** Length as each language counts it: characters and words in Chinese, words in English. */
+export function lengthOf(markdown: string, lang: Lang): number {
+  const { cjk, words } = count(markdown);
+  return lang === 'zh' ? cjk + words : words;
 }
 
 export function readingMinutes(markdown: string): number {
-  const text = plainText(markdown);
-  const cjk = text.match(CJK)?.length ?? 0;
-  const words = text.replace(CJK, ' ').match(/[^\s]+/g)?.length ?? 0;
+  const { cjk, words } = count(markdown);
   return Math.max(1, Math.round(cjk / 400 + words / 230));
 }

@@ -33,7 +33,7 @@ export function remarkBlocks() {
 
       if (node.type === 'containerDirective' && node.name === 'note') {
         const label = node.attributes?.label ?? (isEnglish ? 'Note' : '注');
-        node.data = { hName: 'aside', hProperties: { className: ['note'], ariaLabel: label } };
+        node.data = { hName: 'aside', hProperties: { className: ['note'], role: 'note', ariaLabel: label } };
         node.children.unshift(el('p', { className: ['note-label'] }, [{ type: 'text', value: label }]));
         return;
       }

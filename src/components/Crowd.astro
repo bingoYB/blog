@@ -1,0 +1,44 @@
+---
+import { breakable } from '../lib/fit';
+import { formatDate, formatNumber, localeTag, t, type Lang } from '../lib/i18n';
+import { variantFor, type Post } from '../lib/posts';
+import { href } from '../lib/url';
+import Human from './Human.astro';
+
+/** A list of posts. Their titles stand on the square like people, some with a shadow. */
+interface Props {
+  lang: Lang;
+  posts: Post[];
+  /** Heading level of the titles, so the outline stays correct on every page. */
+  level?: 2 | 3;
+  /** Say which column each post is from. */
+  mixed?: boolean;
+}
+const { lang, posts, level = 3, mixed } = Astro.props;
+const s = t(lang);
+const Title = `h${level}` as 'h2' | 'h3';
+---
+
+<ol class="crowd" role="list">
+  {
+    posts.map((post) => {
+      const variant = variantFor(post, lang);
+      const foreign = variant.lang !== lang ? localeTag[variant.lang] : undefined;
+      return (
+        <li class="one" data-stage data-near>
+          <Title lang={foreign} data-cast={variant.human} data-key={post.key}>
+            <a href={href(variant.path)} data-follow={href(variant.path)} set:html={breakable(variant.title)} />
+          </Title>
+          <p class="one-what" lang={foreign}>{variant.description}</p>
+          <p class="one-facts">
+            <time datetime={post.date.toISOString()}>{formatDate(post.date, lang)}</time>
+            {mixed && <span>{post.column.name[lang]}</span>}
+            <span>{(variant.lang === 'zh' ? t('zh') : t('en')).length(formatNumber(variant.length))}</span>
+            {foreign && <span>{s.onlyIn[variant.lang]}</span>}
+            <Human level={variant.human} lang={lang} />
+          </p>
+        </li>
+      );
+    })
+  }
+</ol>

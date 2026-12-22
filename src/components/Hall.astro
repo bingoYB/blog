@@ -1,0 +1,22 @@
+---
+import { breakable, fit } from '../lib/fit';
+
+/** The top of an inner page: its title, as large as the page is wide. */
+interface Props {
+  title: string;
+  /** Human content of what the title stands for, 0 to 5. Decides on its shadow. */
+  human: number;
+  /** Post the reader may have stood by. */
+  key?: string;
+  /** Short titles become signs, as tall as the letters on the front page. */
+  sign?: boolean;
+  /** Shown next to a sign, and part of the heading. */
+  what?: string;
+}
+const { title, human, key, sign, what } = Astro.props;
+---
+
+<div class:list={['hall', { 'hall-sign': sign }]} data-stage>
+  <h1 class="fit" style={fit(title)}><span data-cast={human} data-key={key} set:html={breakable(title)} />{what && <small>{what}</small>}</h1>
+  <slot />
+</div>

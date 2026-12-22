@@ -1,13 +1,12 @@
 ---
-import CallList from '../../components/CallList.astro';
-import Card from '../../components/Card.astro';
-import Gauge from '../../components/Gauge.astro';
-import GridText from '../../components/GridText.astro';
+import Crowd from '../../components/Crowd.astro';
+import Person from '../../components/Person.astro';
 import SetRow from '../../components/SetRow.astro';
 import Base from '../../layouts/Base.astro';
-import { humanLevels, isHumanVoice, type HumanLevel } from '../../lib/human';
-import { formatNumber, langFromParam, langParam, langs, t } from '../../lib/i18n';
-import { allPosts, allSets, card, newestFirst, variantFor } from '../../lib/posts';
+import { widthOf } from '../../lib/fit';
+import { humanLevels, type HumanLevel } from '../../lib/human';
+import { langFromParam, langParam, langs, t } from '../../lib/i18n';
+import { allPosts, allSets, newestFirst, variantFor } from '../../lib/posts';
 import { homeSchema } from '../../lib/schema';
 import { href, langPath } from '../../lib/url';
 import { site } from '../../site.config';
@@ -16,14 +15,15 @@ export const getStaticPaths = () => langs.map((lang) => ({ params: { lang: langP
 
 const lang = langFromParam(Astro.params.lang);
 const s = t(lang);
-const posts = await allPosts();
+const latest = newestFirst(await allPosts());
 const sets = await allSets();
-const latest = newestFirst(posts);
 const listed = latest.map((post) => ({ post, variant: variantFor(post, lang) }));
+const levels: HumanLevel[] = [0, 1, 2, 3, 4, 5];
 
-const squares = listed.reduce((sum, { variant }) => sum + variant.squares, 0);
-const human = listed.filter(({ variant }) => isHumanVoice(variant.human)).reduce((sum, { variant }) => sum + variant.squares, 0);
-const levels: HumanLevel[] = [5, 4, 3, 2, 1, 0];
+// The slogan fills the page: all on one line in Chinese, line by line otherwise.
+const lines = site.slogan[lang];
+const widths = lines.map(widthOf);
+const all = lang === 'zh' ? widths.reduce((a, b) => a + b) : Math.max(...widths);
 
 const title = {
   zh: `${site.name.zh}：日记、周刊、技术译注和怪东西`,
@@ -32,62 +32,57 @@ const title = {
 ---
 
 <Base lang={lang} title={title} description={site.description[lang]} paths={{ zh: '/', en: '/en/' }} schema={homeSchema(lang, listed)} front>
-  <div class="sheet" data-sheet>
-    <div class="slogan">
-      <h1 class="ms" data-lang={lang}>
-        {lang === 'zh' ? <GridText text={site.slogan.zh} lang="zh" /> : <span class="ms-text ms-latin">{site.slogan.en.split(/(?<=\.) /).map((line) => <span class="line">{line} </span>)}</span>}
-      </h1>
-      <button type="button" class="draw" data-draw><span class={lang === 'en' ? 'ms-latin' : undefined}>{s.draw}</span></button>
-    </div>
-    <Card lang={lang} cells={card(posts)} />
+  <section class="hero" data-hero>
+    <h1 class="slogan" style={`--all:${all.toFixed(3)}`}>
+      {lines.map((line, i) => <Fragment>{lang === 'en' && i > 0 && ' '}<span style={`--em:${widths[i]!.toFixed(3)}`} data-text={line}>{line}</span></Fragment>)}
+    </h1>
+  </section>
+  <Person class="walker" />
+
+  <div class="hello">
+    <p class="intro">{site.description[lang]}</p>
+    <p class="caption" data-caption></p>
   </div>
 
-  <section class="why" aria-labelledby="why">
+  <section class="block" aria-labelledby="written">
+    <header class="block-head">
+      <h2 id="written">{s.written}</h2>
+      <p data-count={s.stoodSome(latest.length)}>{s.stoodNone(latest.length)}</p>
+      <button type="button" class="wander" data-wander>{s.wander}</button>
+    </header>
+    <Crowd lang={lang} posts={latest} mixed />
+  </section>
+
+  <section class="block why" aria-labelledby="why">
     <h2 id="why">{s.introTitle}</h2>
     <div class="why-text">
       {
         lang === 'zh' ? (
           <>
-            <p>中文里管写作叫「爬格子」：一张稿纸，一个字一格，慢慢往前爬。</p>
-            <p>Bingo 正好也是在格子上玩的。叫到哪个号，就在哪格按一个墨点，连成一线就赢。</p>
-            <p>所以这个博客是一张卡。写完一篇，叫一个号。读完一篇，你在上面按一下。</p>
+            <p>《聊斋》里有桩案子：寡妇生了个孩子，说爹是她死去的丈夫。县令听说鬼的孩子没有影子，叫人抱到太阳底下看。影子有，淡得像一缕烟。</p>
+            <p>如今的文章也该这么验一验。读着像人话，写它的不一定是人。所以这里每一篇都写明活人含量：人写得越多，影子越长；全是机器写的，就没有。</p>
+            <p>你是活人。读完一篇，在旁边站一会儿，你的影子就借给它了。</p>
           </>
         ) : (
           <>
-            <p>
-              Chinese has a phrase for writing: <span lang="zh-CN">爬格子</span>, climbing the squares. Manuscript paper gives every character its own square, and you climb them one at a time.
-            </p>
-            <p>Bingo is played on squares too. A number is called, you press a dot of ink on it, and a full line wins.</p>
-            <p>So this blog is a card. A finished post calls a number. When you finish reading it, you press the square.</p>
+            <p>In a Chinese story more than three hundred years old, a widow says that her baby’s father is her dead husband. The magistrate has heard that the children of ghosts cast no shadow, so he has the boy carried into the sun. There is a shadow. It is as thin as smoke.</p>
+            <p>Articles could use the same test. They read as if somebody meant them, and maybe nobody did. So every post here states its human content: the more of it a person wrote, the longer its shadow. Written entirely by a machine, it has none.</p>
+            <p>You are alive. Finish a post, stand next to it for a moment, and it borrows your shadow.</p>
           </>
         )
       }
     </div>
-    <dl class="stats">
-      <div>
-        <dt>{s.statSquares}</dt>
-        <dd><b>{formatNumber(squares)}</b>{lang === 'zh' ? ' 格' : ' squares'}</dd>
-      </div>
-      <div>
-        <dt>{s.statHuman}</dt>
-        <dd><b>{formatNumber(human)}</b>{lang === 'zh' ? ' 格' : ' squares'}</dd>
-      </div>
-    </dl>
-    <div class="legend">
-      <h3>{s.human}</h3>
-      <ul role="list">
-        {levels.map((level) => <li><Gauge level={level} lang={lang} /> <span>{humanLevels[level][lang]}</span></li>)}
-      </ul>
-      <p><a href={href(langPath(lang, '/gloss/human-content-label/'))}>{lang === 'zh' ? '这把尺子的规则' : 'The rules behind the scale'}</a></p>
-    </div>
-  </section>
-
-  <section class="block" aria-labelledby="called">
-    <header class="block-head">
-      <h2 id="called">{s.called}</h2>
-      <p>{s.calledBlurb}</p>
-    </header>
-    <CallList lang={lang} posts={latest} />
+    <ol class="ranks" role="list" aria-label={s.human}>
+      {
+        levels.map((level) => (
+          <li>
+            <p><b>{level}</b> {humanLevels[level][lang]}</p>
+            <Person k={level / 5} />
+          </li>
+        ))
+      }
+    </ol>
+    <p class="why-rules"><a href={href(langPath(lang, '/gloss/human-content-label/'))}>{s.humanRules}</a></p>
   </section>
 
   {
@@ -107,8 +102,4 @@ const title = {
       </section>
     )
   }
-  <Fragment slot="after">
-    <a class="callbar" data-callbar hidden href={href(langPath(lang, '/'))}><b></b><span></span><em>{s.open}</em></a>
-    <p class="shout" data-shout data-text={s.bingo} role="status"></p>
-  </Fragment>
 </Base>

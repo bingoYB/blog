@@ -1,0 +1,56 @@
+---
+import { columns } from '../lib/columns';
+import { localeTag, otherLang, t, type Lang } from '../lib/i18n';
+import { href, langPath } from '../lib/url';
+import { site } from '../site.config';
+import Icon from './Icon.astro';
+import Person from './Person.astro';
+
+/** The page header is the sky. Its lower edge is the horizon that everything stands on. */
+interface Props {
+  lang: Lang;
+  /** Path of the same page in the other language, or that language's front page. */
+  switchTo: string;
+  /** Path of the section this page belongs to. */
+  section?: string;
+  /** A tall sky for the front page; elsewhere it is a strip that stays in view. */
+  front?: boolean;
+}
+const { lang, switchTo, section, front } = Astro.props;
+const s = t(lang);
+const other = localeTag[otherLang(lang)];
+const links = [...columns.map((c) => [`/${c.id}/`, c.name[lang]] as const), ['/about/', s.about] as const];
+
+// Everything src/scripts/sky.ts has to say, with gaps for the time.
+const says = {
+  sun: s.sun,
+  moon: s.moon,
+  periods: s.periods,
+  yours: s.yourTime('{time}', '{period}'),
+  moved: s.movedTime('{time}'),
+  dark: s.darkTime,
+  dragSun: s.dragIt(s.sun),
+  dragMoon: s.dragIt(s.moon),
+};
+---
+
+<header class:list={['sky', { 'sky-front': front }]} data-says={JSON.stringify(says)}>
+  <div class="bar">
+    <a class="brand" href={href(langPath(lang, '/'))}>{site.name[lang]}</a>
+    <nav class="links" aria-label={s.columnsNav}>
+      {links.map(([path, name]) => <a href={href(langPath(lang, path))} aria-current={path === section ? 'page' : undefined}>{name}</a>)}
+    </nav>
+    <div class="tools">
+      <button type="button" class="now" data-now>{s.now}</button>
+      <button type="button" class="tool" data-search-open aria-label={s.search} title={`${s.search}  /`}><Icon name="search" /></button>
+      <a class="tool" href={href(switchTo)} hreflang={other} lang={other} aria-label={`${s.switchLangShort} ${s.switchLang}`}>{s.switchLangShort}</a>
+    </div>
+  </div>
+  <div class="air">
+    <div class="track">
+      <div class="sun" data-sun></div>
+      <span class="time" data-time aria-hidden="true"></span>
+    </div>
+    {!front && <div class="lane" data-lane aria-hidden="true"><Person class="walker" /></div>}
+  </div>
+</header>

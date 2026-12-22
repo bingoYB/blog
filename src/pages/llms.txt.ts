@@ -29,7 +29,7 @@ The author is ${site.author.name} (${site.author.url}), a front-end engineer. Th
 
 Posts are filed in five columns:
 
-${columns.map((c) => `- ${c.letter}, ${c.name.en} (${c.name.zh}): ${c.blurb.en}`).join('\n')}
+${columns.map((c) => `- ${c.name.en} (${c.name.zh}): ${c.blurb.en}`).join('\n')}
 
 "Human content" says how much of a text a person wrote:
 

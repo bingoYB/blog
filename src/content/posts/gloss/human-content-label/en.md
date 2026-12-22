@@ -4,7 +4,9 @@ description: Every post on this site carries a human content level from 0 to 5. 
 human: 0
 ---
 
-Under the title of every post here there are five small squares labelled “human content”. The number of filled squares is the level.
+Under the title of every post here you will find its “human content”, from 0 to 5. The title shows it too: the more of a post a person wrote, the longer its shadow. A post written entirely by an AI has none.
+
+The method comes from [“The Clay Image”](https://zh.wikisource.org/wiki/%E8%81%8A%E9%BD%8B%E5%BF%97%E7%95%B0/%E7%AC%AC05%E5%8D%B7#%E5%9C%9F%E5%81%B6) (in Chinese), one of the *Strange Tales from a Chinese Studio*. A magistrate has heard that the children of ghosts cast no shadow, so he has a boy carried into the sun to see. There is a shadow, as thin as smoke. On this site a boy who is half human and half ghost would be a 2.
 
 | Level | Meaning |
 | --- | --- |
@@ -36,6 +38,10 @@ This guards against one particular shortcut: reading a draft, thinking “that i
 ## 4. Showing it to people
 
 The level MUST be readable as text next to the title, before anyone has spent time on the post. It SHOULD NOT depend on colour alone.
+
+:::note
+That makes the shadow a hint. The line of text under the title is what counts.
+:::
 
 ## 5. Showing it to machines
 

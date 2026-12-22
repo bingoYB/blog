@@ -3,16 +3,16 @@
  *
  *   npm run new -- being first-snow "下雪了"
  */
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { columns } from '../src/lib/columns.ts';
 
 const [columnId, slug, title = '标题'] = process.argv.slice(2);
-const column = columns.find((c) => c.id === columnId || c.letter === columnId?.toUpperCase());
+const column = columns.find((c) => c.id === columnId);
 
 if (!column || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug ?? '')) {
   console.error('Usage: npm run new -- <column> <slug> ["Title"]\n');
-  for (const c of columns) console.error(`  ${c.letter}  ${c.id.padEnd(8)} ${c.name.zh}  ${c.what.zh}`);
+  for (const c of columns) console.error(`  ${c.id.padEnd(8)} ${c.name.zh}  ${c.what.zh}`);
   console.error('\nThe slug becomes the address: lower case letters, digits and hyphens.');
   process.exit(1);
 }
@@ -23,9 +23,6 @@ if (existsSync(folder)) {
   console.error(`${column.id}/${slug} already exists.`);
   process.exit(1);
 }
-
-const shelf = new URL(`${column.id}/`, posts);
-const count = existsSync(shelf) ? readdirSync(shelf, { withFileTypes: true }).filter((d) => d.isDirectory()).length : 0;
 
 const now = new Date();
 const offset = -now.getTimezoneOffset();
@@ -50,6 +47,5 @@ draft: true
 );
 
 console.log(`src/content/posts/${column.id}/${slug}/zh.md`);
-console.log(`Number: ${column.letter}${column.balls[count % 15]}`);
 console.log('It shows up in `npm run dev` right away. Remove "draft: true" to publish it.');
 console.log('For an English version, add en.md next to it.');

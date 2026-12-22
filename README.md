@@ -1,8 +1,8 @@
-# Bingo's Squares · Bingo 的格子
+# Bingo Has a Shadow · Bingo 有影子
 
-A bilingual personal blog (Chinese and English) whose home page is a bingo card printed on Chinese manuscript paper.
+A bilingual personal blog (Chinese and English) where the words of the living cast shadows.
 
-Every post draws a numbered ball and takes a square on the card. Readers press a dab of ink on a post once they have read it, and five in a row is Bingo. Every post also says how much of it a human wrote, from 0 to 5 squares.
+One sun lights every page. It follows the reader's clock and can be dragged. Titles stand on the ground in that light, and the more of a post a human wrote, the longer its shadow; a post written by an AI has none. After reading, a reader can stand next to a post for a while and lend it their own.
 
 Astro, plain CSS and TypeScript. No UI framework, no tracking, no backend.
 
@@ -19,13 +19,15 @@ npm run new -- being first-snow "下雪了"
 
 This creates `src/content/posts/being/first-snow/zh.md`. Add `en.md` next to it for an English version. A post may exist in one language only.
 
-| Letter | Column | For |
-| --- | --- | --- |
-| B | `being` | Diary and thoughts |
-| I | `issues` | The irregular weekly |
-| N | `notes` | Technical notes |
-| G | `gloss` | Standards, translated or explained |
-| O | `odds` | Everything else |
+The columns, whose initials spell the author's name:
+
+| Column | For |
+| --- | --- |
+| `being` | Diary and thoughts |
+| `issues` | The irregular weekly |
+| `notes` | Technical notes |
+| `gloss` | Standards, translated or explained |
+| `odds` | Everything else |
 
 Front matter:
 
@@ -38,7 +40,7 @@ tags: [winter]
 draft: true
 ```
 
-`human` is the human content of that language version:
+`human` is the human content of that language version, and the length of its shadow:
 
 | Level | Meaning |
 | --- | --- |
@@ -49,7 +51,7 @@ draft: true
 | 1 | AI-written, checked by a human |
 | 0 | AI-written, not checked by a human yet |
 
-Drafts appear in `npm run dev` and stay out of builds. Dates decide the order in which numbers are drawn, so changing an old date can renumber the posts after it.
+Drafts appear in `npm run dev` and stay out of builds.
 
 ### Extra Markdown
 
@@ -109,18 +111,38 @@ Until the site is served from `domain`, every page is marked `noindex`, so searc
 
 | Path | What it does |
 | --- | --- |
-| `src/site.config.ts` | Domain, author, names, licence |
-| `src/lib/columns.ts` | The five columns, and the order in which their numbers are drawn |
-| `src/styles/site.css` | All styles. One unit, `--m`, is the side of a manuscript square |
-| `src/scripts/ink.ts` | The ink, a small WebGL shader |
+| `src/site.config.ts` | Domain, author, names, the giant letters of the front page, licence |
+| `src/lib/columns.ts` | The five columns |
+| `src/lib/day.ts` | The light: every colour, the sun and the direction of shadows for each minute of the day |
+| `src/lib/fit.ts` | How large a title can be set in the width it gets, without a script |
+| `src/styles/site.css` | All styles |
+| `src/scripts/sky.ts` | The sun, following the clock or the reader's hand |
+| `src/scripts/shade.ts` | Shadows of lettering, sharp at the feet and soft at the far end: a small WebGL shader |
+| `src/scripts/casts.ts` | Who has a shadow, and how long it is |
+| `src/scripts/plaza.ts`, `walker.ts` | The front page and the person who walks around on it |
 | `integrations/press.mjs` | Last build step: fonts and social cards |
 | `integrations/cut-fonts.mjs` | Cuts Chinese fonts down to the characters each page uses |
 | `integrations/markdown.mjs` | The extra Markdown above |
 | `scripts/verify.mjs` | Checks links, translations, metadata, structured data and fonts of a build |
 
+Without WebGL the shadows are plain skewed text. Without JavaScript it is always four in the afternoon, or half past nine in the evening on a system set to dark.
+
 For machines, every post has a Markdown twin at `…/index.md`. The site also serves `llms.txt`, full-text RSS, a sitemap with `hreflang`, JSON-LD, and two read-only WebMCP tools (`src/scripts/webmcp.ts`).
 
-`scripts/build-fonts.py`, `scripts/make-ink.mjs` and `scripts/make-icons.mjs` generate committed assets. Run them only to change the look.
+`scripts/make-icons.mjs` draws the committed icons. Run it after changing the light.
+
+## Where the look comes from
+
+Nothing here is copied from another site, but most of it is borrowed from somewhere:
+
+- **Shadows as a test for the living.** [“The Clay Image”](https://zh.wikisource.org/wiki/%E8%81%8A%E9%BD%8B%E5%BF%97%E7%95%B0/%E7%AC%AC05%E5%8D%B7#%E5%9C%9F%E5%81%B6), a story in Pu Songling's *Strange Tales from a Chinese Studio*. A magistrate holds a boy in the sun to see whether his father is a ghost.
+- **One sun and long shadows on empty ground.** Sundials, and Giorgio de Chirico's squares.
+- **Shadows in colour instead of grey.** The Impressionists, and Wayne Thiebaud.
+- **The person who follows the pointer.** Neko and other desktop pets of the early nineties.
+- **The circle in `odds/`.** [Draw a perfect circle](https://neal.fun/perfect-circle/) on neal.fun, turned around.
+- **The lettering.** [WD-XL Lubrifont](https://github.com/NightFurySL2001/WD-XL-font), which grew out of ZCOOL QingKe HuangYou.
+
+Shadows that follow the clock have been done before, for example in the typeface [Gnomon](https://indestructibletype.com/Gnomon.html) and the Framer template [Sundial](https://www.framer.com/marketplace/templates/sundial/). Both turned up while checking whether this idea was taken, and nothing here comes from them.
 
 ## Licence
 

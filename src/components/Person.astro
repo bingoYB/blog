@@ -1,0 +1,15 @@
+---
+import { person } from '../lib/person';
+
+interface Props {
+  /** Length of the shadow, 0 to 1. */
+  k?: number;
+  class?: string;
+}
+const { k = 1, class: name } = Astro.props;
+---
+
+<svg class:list={['person', name]} viewBox="0 0 100 100" style={k === 1 ? undefined : `--k:${k}`} aria-hidden="true">
+  {k > 0 && <path class="person-cast" d={person()} />}
+  <path d={person()} />
+</svg>

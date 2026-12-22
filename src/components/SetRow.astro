@@ -1,8 +1,10 @@
 ---
+import { breakable } from '../lib/fit';
 import { t, type Lang } from '../lib/i18n';
 import { variantFor, type PostSet } from '../lib/posts';
 import { href } from '../lib/url';
 
+/** The chapters of a set as a row of numerals. Those nobody has written yet are outlines. */
 interface Props {
   lang: Lang;
   set: PostSet;
@@ -10,6 +12,8 @@ interface Props {
 }
 const { lang, set, current } = Astro.props;
 const s = t(lang);
+/** The columns are narrow. */
+const measure = 4;
 ---
 
 <ol class="set-row" role="list" style={`--count:${set.chapters.length}`}>
@@ -17,19 +21,18 @@ const s = t(lang);
     set.chapters.map((chapter, i) => {
       if (chapter.planned) {
         return (
-          <li class="set-cell set-planned">
+          <li class="set-one set-planned">
             <b>{i + 1}</b>
-            <span>{chapter.planned[lang]}</span>
-            <em>{s.planned}</em>
+            <span><Fragment set:html={breakable(chapter.planned[lang], measure)} /> <small>{s.planned}</small></span>
           </li>
         );
       }
       const variant = variantFor(chapter.post, lang);
       return (
-        <li class="set-cell" data-key={chapter.post.key}>
+        <li class="set-one" data-stage>
           <a href={href(variant.path)} aria-current={chapter.post.key === current ? 'page' : undefined}>
-            <b>{i + 1}</b>
-            <span>{variant.title}</span>
+            <b data-cast={variant.human} data-key={chapter.post.key}>{i + 1}</b>
+            <span set:html={breakable(variant.title, measure)} />
           </a>
         </li>
       );

@@ -20,11 +20,13 @@ Bingo 是一位前端工程师，在 GitHub 上叫 [bingoYB](https://github.com/
 
 ## 这个站
 
-首页是一张稿纸，也是一张 Bingo 卡，来历在[首页](/)上。每篇文章都标着[活人含量](/gloss/human-content-label/)，写的人是谁，不用猜。
+在这里，活人写的字有影子，AI 写的没有，[来历](/#why)写在首页上。每篇还标着[活人含量](/gloss/human-content-label/)，是谁写的不用猜。天上的太阳按你那边的钟点走，可以拖，也可以点。
 
-这里没有统计代码，也不放 cookie。你按下的墨、选的颜色、画的印章，都只存在你自己的浏览器里。
+样子拼自几样旧东西：冬至量影子用的杆子，基里科画里空广场上的长影子，还有早年桌面上追着鼠标跑的那只小猫。
 
-页面用 Astro 生成，托管在 GitHub Pages，[源码](https://github.com/bingoYB/blog)公开。正文字体是 IBM Plex，日记和周刊用朱雀仿宋，格子里的英文字母由 Science Gothic 改成，全都是开源字体。
+这里没有统计代码，也不放 cookie。你借出去的影子、拨过的时间、画的太阳，都只存在你自己的浏览器里。
+
+页面用 Astro 生成，托管在 GitHub Pages，[源码](https://github.com/bingoYB/blog)公开。标题用 [WD-XL 滑油字](https://github.com/NightFurySL2001/WD-XL-font)，中文正文是思源宋体，英文正文由 Source Serif 4 切成，代码是 Red Hat Mono，全都是开源字体。
 
 ## 找 Bingo
 

@@ -20,11 +20,13 @@ This page is ghostwritten too. Claude put it together from Bingo’s public GitH
 
 ## This site
 
-The front page is a sheet of Chinese manuscript paper and also a bingo card. The [front page](/en/) explains why. Every post is marked with its [human content](/en/gloss/human-content-label/), so you never have to guess who wrote it.
+Here, words written by a person have a shadow and words written by an AI do not. The [front page](/en/#why) explains why. Every post also states its [human content](/en/gloss/human-content-label/), so you never have to guess who wrote it. The sun follows the clock where you are. Drag it, or click it.
 
-There is no analytics code and there are no cookies. The ink you leave, the colour you pick and the stamp you draw are kept only in your own browser.
+The look is put together from a few old things: the pole that measured shadows at the solstice, the long shadows in de Chirico’s empty squares, and the small cat that used to chase the mouse pointer across the desktop.
 
-The pages are generated with Astro and hosted on GitHub Pages, and the [source](https://github.com/bingoYB/blog) is public. Text is set in IBM Plex. In Chinese, the diary and the weekly use Zhuque Fangsong; in English, Courier Prime. The Latin letters in the squares are derived from Science Gothic. All of these fonts are open source.
+There is no analytics code and there are no cookies. The shadows you lend, the time you set and the sun you draw are kept only in your own browser.
+
+The pages are generated with Astro and hosted on GitHub Pages, and the [source](https://github.com/bingoYB/blog) is public. Titles are set in [WD-XL Lubrifont](https://github.com/NightFurySL2001/WD-XL-font), Chinese text in Noto Serif SC, English text in a cut of Source Serif 4, and code in Red Hat Mono. All of these fonts are open source.
 
 ## Reaching Bingo
 

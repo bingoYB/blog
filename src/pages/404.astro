@@ -1,7 +1,8 @@
 ---
-import Band from '../components/Band.astro';
-import CallList from '../components/CallList.astro';
+import Crowd from '../components/Crowd.astro';
+import Person from '../components/Person.astro';
 import Base from '../layouts/Base.astro';
+import { fit } from '../lib/fit';
 import { t } from '../lib/i18n';
 import { allPosts, newestFirst } from '../lib/posts';
 
@@ -11,10 +12,11 @@ const posts = newestFirst(await allPosts()).slice(0, 3);
 ---
 
 <Base lang="zh" title={`${zh.notFoundTitle} / ${en.notFoundTitle}`} description={zh.notFoundBody} paths={{}} noindex>
-  <Band lang="zh" title={zh.notFoundTitle} mark="76" />
-  <div class="column-blurb">
-    <p>{zh.notFoundBody}</p>
-    <p lang="en">{en.notFoundBody}</p>
+  <div class="hall gone">
+    <Person />
+    <h1 class="fit" style={fit(zh.notFoundTitle)}>{zh.notFoundTitle}</h1>
+    <p class="hall-text">{zh.notFoundBody}</p>
+    <p class="hall-text" lang="en">{en.notFoundTitle}. {en.notFoundBody}</p>
   </div>
-  <section class="block"><CallList lang="zh" posts={posts} level={2} /></section>
+  <section class="block"><Crowd lang="zh" posts={posts} level={2} mixed /></section>
 </Base>

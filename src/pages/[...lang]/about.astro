@@ -1,7 +1,7 @@
 ---
 import { getEntry, render } from 'astro:content';
-import Band from '../../components/Band.astro';
-import Gauge from '../../components/Gauge.astro';
+import Hall from '../../components/Hall.astro';
+import Human from '../../components/Human.astro';
 import Base from '../../layouts/Base.astro';
 import { isHumanVoice } from '../../lib/human';
 import { formatDate, langFromParam, langParam, langs, t } from '../../lib/i18n';
@@ -17,17 +17,18 @@ const { Content } = await render(entry);
 const { title, description, human, updated } = entry.data;
 ---
 
-<Base lang={lang} title={title} description={description} paths={{ zh: '/about/', en: '/en/about/' }} schema={aboutSchema(lang, title, description)}>
+<Base lang={lang} title={title} description={description} paths={{ zh: '/about/', en: '/en/about/' }} section="/about/" schema={aboutSchema(lang, title, description)}>
   <article class="post">
-    <Band lang={lang} title={title} mark="FREE" follow />
-    <div class="facts">
-      <span>{s.updated} <time datetime={updated.toISOString()}>{formatDate(updated, lang)}</time></span>
-      <span>{isHumanVoice(human) ? s.wasBy.human : s.wasBy.machine}</span>
-      <span class="facts-human">{s.human} <Gauge level={human} lang={lang} verbose /></span>
-    </div>
+    {/* The page is about a living person, whoever typed it. */}
+    <Hall title={title} human={5}>
+      <p class="facts">
+        <span>{s.updated} <time datetime={updated.toISOString()}>{formatDate(updated, lang)}</time></span>
+        <span>{isHumanVoice(human) ? s.wasBy.human : s.wasBy.machine}</span>
+        <span>{s.human} <Human level={human} lang={lang} verbose /></span>
+      </p>
+    </Hall>
     <div class="spread">
-      <aside class="toc"></aside>
-      <div class="main">
+      <div class="sheet">
         <p class="lead">{description}</p>
         <div class="prose"><Content /></div>
       </div>

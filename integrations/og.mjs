@@ -1,154 +1,137 @@
-import { writeFile, mkdir } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
 import sharp from 'sharp';
-import { at, faces } from './faces.mjs';
+import { chart, hexOf, lightAt, toneOf, tones } from '../src/lib/day.ts';
+import { settings, widthOf } from '../src/lib/fit.ts';
+import { person, personWeight } from '../src/lib/person.ts';
 import { cut } from './cut-fonts.mjs';
+import { faces } from './faces.mjs';
 
 /**
- * Social cards, 1200×630. Same grid as the site: 16 manuscript squares of 75px across,
- * a printed number, and one dab of ink pressed over it.
+ * Social cards, 1200×630: a strip of sky, the title standing on the square, and a passer-by.
+ * Same light and same rules as the site, so only text that a person wrote has a shadow.
  */
-const [W, H, M] = [1200, 630, 75];
-const [PAPER, LINE, PRINT, TINT, TEXT] = ['#eef5ef', '#2f9a74', '#0b6b4b', '#abd7c4', '#0d241b'];
-const ROSE = { r: 255, g: 46, b: 118 };
+const [W, H, EDGE] = [1200, 630, 52];
+const FAMILY = 'WDXL Lubrifont SC';
 
 const escape = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const latin = (char) => /[\u0020-\u024f\u2018-\u201d]/.test(char);
+const mix = (a, b, part) => a.map((v, i) => v + (b[i] - v) * part);
+const n = (value) => Number(value.toFixed(2));
 
-/** Like `text-wrap: balance`: the narrowest measure that needs no extra row. */
-function layout(title, columns, chinese) {
-  const rows = wrap(title, columns, chinese);
-  if (chinese) return rows;
-  let narrow = columns;
-  while (narrow > 1 && wrap(title, narrow - 1, chinese).length === rows.length) narrow--;
-  return wrap(title, narrow, chinese);
+/** How far a character of the display face reaches below the baseline, in em. */
+function below(char) {
+  if (/[gpqy]/.test(char)) return 0.22;
+  if (char === 'j') return 0.18;
+  return char !== '一' && /[\u4e00-\u9fff,，、。()（）「」《》/]/.test(char) ? 0.104 : 0;
 }
 
-/** Break a title into rows of squares: one square per Chinese character, half per letter. */
-function wrap(title, columns, chinese) {
-  const words = title.match(chinese ? /[\u0021-\u024f]+|\s|[^\u0000-\u024f]/g : /\S+|\s/g) ?? [];
-  const rows = [[]];
-  let x = 0;
-  for (const word of words) {
-    const halves = [...word].map((c) => (chinese && !latin(c) ? 2 : 1));
-    let width = halves.reduce((a, b) => a + b, 0);
-    const wide = chinese && !/^[\u0020-\u024f]+$/.test(word);
-    if (x + width > columns * 2 && !/^[，。：、！？]$/.test(word)) {
-      if (/^\s$/.test(word)) continue;
-      rows.push([]);
-      x = 0;
-    }
-    // A Latin run starts on a whole square, like on the page.
-    if (chinese && !wide && x % 2) x += 1;
-    [...word].forEach((char, i) => {
-      if (char.trim()) rows.at(-1).push({ char, x, wide: chinese && !latin(char) });
-      x += halves[i];
-    });
-    if (chinese && !wide && x % 2) x += 1;
-  }
-  return rows;
+/** Everything a card needs to know about an hour of the day. */
+function scene(hour) {
+  const light = lightAt(hour * 60, chart);
+  const color = Object.fromEntries(tones.map((tone) => [tone, hexOf(toneOf(light, tone))]));
+  // The same halfway tone as --air in site.css.
+  const air = hexOf(light.night ? mix(toneOf(light, 'sky'), toneOf(light, 'haze'), 0.5) : mix(toneOf(light, 'sky'), [1, 0, 0], 0.45));
+  return { ...light, color, air };
 }
 
-const squares = (y, rows, gap) =>
-  Array.from({ length: rows }, (_, r) => {
-    const top = y + r * (M + gap);
-    const ticks = Array.from({ length: 17 }, (_, i) => `M${i * M} ${top}v${M}`).join('');
-    return `<path d="M0 ${top}h${W}M0 ${top + M}h${W}${ticks}" stroke="${LINE}" stroke-width="1.5" fill="none"/>`;
-  }).join('');
+/** Sky, sun and ground. */
+function backdrop({ color, air, run, high }, horizon, sun) {
+  const x = EDGE + run * (W - 2 * EDGE);
+  const y = horizon - high * (horizon - sun * 0.35);
+  return `
+    <defs>
+      <linearGradient id="sky" x2="0" y2="1"><stop stop-color="${color.sky}"/><stop offset=".58" stop-color="${air}"/><stop offset="1" stop-color="${color.haze}"/></linearGradient>
+      <linearGradient id="ground" x2="0" y2="1"><stop stop-color="${color.far}"/><stop offset="1" stop-color="${color.ground}"/></linearGradient>
+      <clipPath id="above"><path d="M0 0h${W}v${horizon}H0z"/></clipPath>
+    </defs>
+    <path fill="url(#sky)" d="M0 0h${W}v${horizon}H0z"/>
+    <circle clip-path="url(#above)" cx="${n(x)}" cy="${n(y)}" r="${sun / 2}" fill="${color.orb}"/>
+    <path fill="url(#ground)" d="M0 ${horizon}h${W}V${H}H0z"/>`;
+}
 
-const glyphs = (rows, y, gap, color = TEXT) =>
-  rows
-    .map((row, r) =>
-      row
-        .map(({ char, x, wide }) => {
-          const base = y + r * (M + gap) + M * 0.715;
-          return wide
-            ? `<text x="${(x * M) / 2 + M * 0.19}" y="${base}" font-family="Grid Cut Sans SC" font-weight="700" font-size="${M * 0.62}" fill="${color}">${escape(char)}</text>`
-            : `<text x="${(x * M) / 2 + M * 0.03}" y="${base}" font-family="Bingo Grid" font-size="${(M * 0.44) / 0.7}" fill="${color}">${escape(char)}</text>`;
+/** Rows of upright lettering with shadows of length `k`: crisp at the feet, soft at the far end. */
+function lettering(rows, { x, y, size, step, k }, { color, cast }) {
+  const lean = cast.map((v) => v * k);
+  const glyph = (char, at, foot) => `<text x="${n(at)}" y="${n(foot)}" font-family="${FAMILY}" font-size="${n(size)}">${escape(char)}</text>`;
+  return rows
+    .map((row, r) => {
+      const base = y + r * step;
+      const places = [...row].map((char, i, all) => ({ char, left: x + widthOf(all.slice(0, i).join('')) * size })).filter(({ char }) => char.trim());
+      const upright = places.map(({ char, left }) => glyph(char, left, base)).join('');
+      if (!k) return `<g fill="${color.ink}">${upright}</g>`;
+      const shadow = places
+        .map(({ char, left }) => {
+          const foot = below(char) * size;
+          return `<g transform="matrix(1 0 ${n(-lean[0])} ${n(-lean[1])} ${n(left)} ${n(base + foot)})">${glyph(char, 0, -foot)}</g>`;
         })
-        .join(''),
-    )
+        .join('');
+      const [near, far] = [base, base + size * lean[1]];
+      const fade = (id, from, to) =>
+        `<linearGradient id="${id}g" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${n(near)}" y2="${n(far)}"><stop stop-color="${from}"/><stop offset=".8" stop-color="${to}"/></linearGradient><mask id="${id}" maskUnits="userSpaceOnUse" x="-${W}" y="0" width="${3 * W}" height="${2 * H}"><path fill="url(#${id}g)" d="M-${W} 0h${3 * W}v${2 * H}H-${W}z"/></mask>`;
+      return `
+        <defs>${fade(`near${r}`, '#fff', '#000')}${fade(`far${r}`, '#000', '#ddd')}
+          <filter id="soft${r}" filterUnits="userSpaceOnUse" x="-${W}" y="0" width="${3 * W}" height="${2 * H}"><feGaussianBlur stdDeviation="${n(size * 0.022)}"/></filter></defs>
+        <g fill="${color.shade}"><g mask="url(#near${r})">${shadow}</g><g mask="url(#far${r})"><g filter="url(#soft${r})">${shadow}</g></g></g>
+        <g fill="${color.ink}">${upright}</g>`;
+    })
     .join('');
-
-function postCard({ title, number, site, label, level, lang }) {
-  const chinese = lang === 'zh';
-  const top = 318;
-  const gap = 12;
-  const boxes = [0, 1, 2, 3, 4].map((i) => `<rect x="${902 + i * 46}" y="238" width="46" height="46" fill="${i < level ? PAPER : 'none'}" stroke="${PAPER}" stroke-width="4"/>`).join('');
-  const body = `
-    <rect width="${W}" height="${H}" fill="${PAPER}"/>
-    <rect width="${W}" height="${top}" fill="${PRINT}"/>
-    <text x="34" y="${top - 6}" font-family="Bingo Tall" font-size="440" fill="${PAPER}">${number}</text>
-    <text x="1166" y="66" text-anchor="end" font-family="Grid Cut Sans SC" font-weight="700" font-size="36" fill="${PAPER}">${escape(site.replace("’", "'"))}</text>
-    <text x="1130" y="216" text-anchor="end" font-family="Grid Cut Sans SC" font-weight="700" font-size="30" fill="${PAPER}">${escape(label)}</text>
-    ${boxes}
-    ${squares(top, 4, gap)}
-    ${glyphs(layout(title, 16, chinese).slice(0, 3), top, gap)}`;
-  // Pressed where a reader's own ink goes on the site: the last square of the sheet.
-  return { body, dabs: [{ x: 1052, y: 492, r: 116, blot: 2 }] };
 }
 
-function homeCard({ title, called }) {
-  const chinese = /[\u4e00-\u9fff]/.test(title);
-  const rows = layout(title, 16, chinese);
-  const head = rows.length * M;
-  const band = 176;
-  const col = W / 5;
-  const rowHeight = (H - head - band) / (rows.length > 1 ? 2 : 3);
-  const balls = rows.length > 1 ? [['7', '22', 'FREE', '58', '64'], ['3', '16', '31', '52', '68']] : [['15', '25', '44', '46', '71'], ['7', '22', 'FREE', '58', '64'], ['3', '16', '31', '52', '68']];
-  const free = balls.findIndex((row) => row.includes('FREE'));
-  const letters = [...'BINGO'].map((c, i) => `<text x="${i * col + col / 2}" y="${head + band - 9}" text-anchor="middle" font-family="Bingo Wide" font-size="${band * 1.31}" fill="${PAPER}">${c}</text>`).join('');
-  const cells = balls
-    .map((row, r) =>
-      row
-        .map((ball, c) => {
-          const y = head + band + rowHeight * (r + 0.5);
-          const size = ball === 'FREE' ? 74 : 138;
-          return `<text x="${(c + 0.5) * col}" y="${y + size * 0.35}" text-anchor="middle" font-family="Bingo Tall" font-size="${size}" fill="${ball === 'FREE' ? TEXT : called.includes(ball) ? PRINT : TINT}">${ball}</text>`;
-        })
-        .join(''),
-    )
-    .join('');
-  const grid = [
-    ...[1, 2, 3, 4].map((i) => `M${i * col} ${head}V${H}`),
-    ...balls.map((_, r) => `M0 ${head + band + rowHeight * r}H${W}`),
-  ].join('');
-  const body = `
-    <rect width="${W}" height="${H}" fill="${PAPER}"/>
-    ${squares(0, rows.length, 0)}
-    ${glyphs(rows, 0, 0)}
-    <rect y="${head}" width="${W}" height="${band}" fill="${PRINT}"/>
-    ${letters}${cells}
-    <path d="${grid}" stroke="${LINE}" stroke-width="2.5" fill="none"/>`;
-  return { body, dabs: [{ x: col * 2.5 + 4, y: head + band + rowHeight * (free + 0.5) + 2, r: rowHeight * 0.6, blot: 1 }] };
+/** The passer-by, with both feet at the given height. */
+function figure(x, foot, size, { color, cast }) {
+  const path = `<path d="${person()}" fill="none" stroke-width="${personWeight}" stroke-linecap="round" stroke-linejoin="round"`;
+  return `<g transform="translate(${n(x)} ${n(foot - size)}) scale(${size / 100})">
+    <g transform="matrix(1 0 ${n(-cast[0])} ${n(-cast[1])} ${n(cast[0] * 100)} ${n(100 + cast[1] * 100)})">${path} stroke="${color.shade}"/></g>
+    ${path} stroke="${color.ink}"/></g>`;
 }
 
-async function dab({ x, y, r, blot }) {
-  const side = Math.round(r * 2.5);
-  const mask = await sharp(at(`public/ink/blot-${blot}.webp`)).resize(side, side).ensureAlpha().extractChannel(3).raw().toBuffer();
-  const pixels = Buffer.alloc(side * side * 3);
-  for (let i = 0; i < side * side; i++) {
-    const a = mask[i] / 255;
-    pixels[i * 3] = 255 + (ROSE.r - 255) * a;
-    pixels[i * 3 + 1] = 255 + (ROSE.g - 255) * a;
-    pixels[i * 3 + 2] = 255 + (ROSE.b - 255) * a;
-  }
-  const input = await sharp(pixels, { raw: { width: side, height: side, channels: 3 } }).png().toBuffer();
-  return { input, left: Math.round(x - side / 2), top: Math.round(y - side / 2), blend: 'multiply' };
+const small = (text, x, y, size, color) => `<text x="${x}" y="${y}" font-family="${FAMILY}" font-size="${size}" fill="${color}">${escape(text)}</text>`;
+
+/** The title as large as it gets, in however many lines that takes. */
+function postCard({ title, site, label, level, hour }) {
+  const light = scene(hour);
+  const [room, lead] = [352, 1.04];
+  const best = settings(title, 7)
+    .map(({ rows, em }) => ({ rows, size: Math.min((W - 2 * EDGE) / em, room / (rows.length * lead - 0.1), 250) }))
+    .reduce((a, b) => (b.size > a.size ? b : a));
+  const { rows, size } = best;
+  // Heads in the sky, feet on the ground.
+  const top = 74 + (room - size * (rows.length * lead - 0.1)) * 0.35;
+  const horizon = Math.round(top + size * 0.42);
+  return `${backdrop(light, horizon, 104)}
+    ${lettering(rows, { x: EDGE, y: top + size * 0.81, size, step: size * lead, k: level / 5 }, light)}
+    ${figure(1010, 552, 118, light)}
+    ${small(site, EDGE, 540, 46, light.color.ink)}${small(label, EDGE, 584, 30, light.color.ink)}`;
+}
+
+function homeCard({ rows, site }) {
+  const light = scene(16);
+  const chinese = rows.join('').length < 8;
+  const lines = chinese ? [rows.join('')] : rows;
+  const size = (W - 2 * EDGE) / Math.max(...lines.map(widthOf));
+  const top = chinese ? 96 : 50;
+  return `${backdrop(light, Math.round(top + size * (chinese ? 0.42 : 0.5)), 128)}
+    ${lettering(lines, { x: EDGE, y: top + size * 0.81, size, step: size * 0.86, k: 1 }, light)}
+    ${figure(1020, 578, 96, light)}
+    ${small(site, EDGE, 584, 46, light.color.ink)}`;
 }
 
 /** @param cards [{ file, kind: 'home' | 'post', ... }] with `file` relative to the output folder */
 export async function drawCards(cards, dir) {
-  const bold = faces.find((face) => face.role === 'bold');
-  const { file } = await cut(bold, new Set(cards.flatMap((card) => [...`${card.title}${card.site}${card.label}ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789/\' `])), 'truetype');
-  const fontFiles = [file, at('assets/fonts/og-grid.ttf'), at('assets/fonts/og-tall.ttf'), at('assets/fonts/og-wide.ttf')];
-  for (const card of cards) {
-    const { body, dabs } = card.kind === 'home' ? homeCard(card) : postCard(card);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${body}</svg>`;
-    const flat = new Resvg(svg, { font: { fontFiles, loadSystemFonts: false } }).render().asPng();
-    const out = path.join(dir, card.file);
-    await mkdir(path.dirname(out), { recursive: true });
-    await writeFile(out, await sharp(flat).composite(await Promise.all(dabs.map(dab))).png({ palette: true, colours: 128 }).toBuffer());
-  }
+  const face = faces.find(({ kind, role }) => kind === 'cjk' && role === 'display');
+  // Outside a browser the wide apostrophe stays wide, so the straight one steps in.
+  const plain = (text) => text.replaceAll('’', "'");
+  const ready = cards.map((card) => ({ ...card, title: plain(card.title ?? ''), site: plain(card.site), label: plain(card.label ?? '') }));
+  const { file } = await cut(face, new Set(ready.flatMap(({ title, site, label, rows = [] }) => [...title, ...site, ...label, ...rows.join('')])), 'truetype');
+  await Promise.all(
+    ready.map(async (card) => {
+      const body = card.kind === 'home' ? homeCard(card) : postCard(card);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${body}</svg>`;
+      const image = new Resvg(svg, { font: { fontFiles: [file], loadSystemFonts: false } }).render().asPng();
+      const out = path.join(dir, card.file);
+      await mkdir(path.dirname(out), { recursive: true });
+      await writeFile(out, await sharp(image).png({ palette: true, colours: 256, dither: 0.9 }).toBuffer());
+    }),
+  );
 }

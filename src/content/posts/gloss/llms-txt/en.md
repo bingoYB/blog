@@ -9,7 +9,7 @@ llms.txt is a Markdown file on a website that tells AI assistants, in a few line
 ## What goes in it
 
 ```md
-# Bingo’s Squares
+# Bingo Has a Shadow
 
 > A personal blog: diary, weekly, technical notes, guides to standards.
 

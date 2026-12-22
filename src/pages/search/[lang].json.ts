@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { isoDay, langs, type Lang } from '../../lib/i18n';
+import { plainText } from '../../lib/length';
 import { allPosts, newestFirst, variantFor } from '../../lib/posts';
-import { plainText } from '../../lib/squares';
 import { href } from '../../lib/url';
 
 export const getStaticPaths = () => langs.map((lang) => ({ params: { lang } }));
@@ -13,7 +13,7 @@ export const GET: APIRoute = async ({ params }) => {
     const variant = variantFor(post, lang);
     return {
       key: post.key,
-      code: post.code,
+      column: post.column.name[lang],
       url: href(variant.path),
       lang: variant.lang,
       title: variant.title,

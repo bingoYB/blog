@@ -1,0 +1,20 @@
+---
+import { humanLevels, type HumanLevel } from '../lib/human';
+import { t, type Lang } from '../lib/i18n';
+import Person from './Person.astro';
+
+/** The human content of a text: a person whose shadow is as long as the share they wrote. */
+interface Props {
+  level: HumanLevel;
+  lang: Lang;
+  /** Print the meaning next to the figure instead of only exposing it as a label. */
+  verbose?: boolean;
+}
+const { level, lang, verbose } = Astro.props;
+const label = `${t(lang).humanOf(level)}${lang === 'zh' ? '：' : ': '}${humanLevels[level][lang]}`;
+---
+
+<span class="human" data-human={level} title={label}>
+  <span role="img" aria-label={label}><Person k={level / 5} /></span>
+  {verbose && <span>{level}/5 {humanLevels[level][lang]}</span>}
+</span>

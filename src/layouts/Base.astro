@@ -1,8 +1,10 @@
 ---
 import '../styles/site.css';
 import Footer from '../components/Footer.astro';
-import Header from '../components/Header.astro';
 import Icon from '../components/Icon.astro';
+import Sky from '../components/Sky.astro';
+import { chart, hexOf, lightAt, lightCss, toneOf } from '../lib/day';
+import { firstScript } from '../lib/first';
 import { langs, localeTag, otherLang, t, type Lang } from '../lib/i18n';
 import { absolute, href, isProductionHost, langPath } from '../lib/url';
 import { site } from '../site.config';
@@ -15,27 +17,32 @@ interface Props {
   /** Path of this page per language; leave a language out when it has no version. */
   paths: Partial<Record<Lang, string>>;
   schema?: object;
-  column?: string;
+  /** Path of the section in the navigation, e.g. /notes/ */
+  section?: string;
   front?: boolean;
   markdown?: string;
   image?: string;
-  voice?: 'hand' | 'type';
   article?: { published: Date; updated: Date; tags: string[] };
   noindex?: boolean;
 }
-const { lang, title, description, paths, schema, column, front, markdown, image = `/og/${lang}/home.png`, voice = 'type', article, noindex } = Astro.props;
+const { lang, title, description, paths, schema, section, front, markdown, image = `/og/${lang}/home.png`, article, noindex } = Astro.props;
 const s = t(lang);
 const canonical = absolute(paths[lang] ?? langPath(lang, '/'));
 const fullTitle = front ? title : `${title} · ${site.name[lang]}`;
 const translated = langs.filter((l) => paths[l]);
 const index = isProductionHost && !noindex;
+
+// Without scripts it is always four in the afternoon, or half past nine for dark systems.
+const [day, night] = [16 * 60, 21.5 * 60];
+const skyColor = (minute: number) => hexOf(toneOf(lightAt(minute, chart), 'sky'));
+const lights = `:root{${lightCss(day)}}@media(prefers-color-scheme:dark){:root:not(.js){${lightCss(night)}}}`;
 const speculation = {
   prefetch: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/*\\.(md|xml|txt|png)' } }] }, eagerness: 'moderate' }],
 };
 ---
 
 <!doctype html>
-<html lang={localeTag[lang]} data-voice={voice}>
+<html lang={localeTag[lang]}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -71,48 +78,22 @@ const speculation = {
     <link rel="icon" href={href('/favicon.ico')} sizes="32x32" />
     <link rel="apple-touch-icon" href={href('/apple-touch-icon.png')} />
     <link rel="manifest" href={href('/site.webmanifest')} />
-    <meta name="theme-color" content="#eef5ef" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#140f2b" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content={skyColor(day)} media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content={skyColor(night)} media="(prefers-color-scheme: dark)" />
 
-    <link rel="preload" href={href('/fonts/card.woff2')} as="font" type="font/woff2" crossorigin />
+    <style is:inline set:html={lights} />
+    <script is:inline set:html={firstScript(front)} />
     <style is:inline data-fonts set:html={import.meta.env.DEV ? devFontCss() : '/*fonts*/'} />
-    <script is:inline>
-      // Runs before the first paint: restore lamp and ink, then name the square that
-      // the page transition should follow.
-      (() => {
-        const root = document.documentElement;
-        root.classList.add('js');
-        try {
-          const saved = JSON.parse(localStorage.getItem('bingo') || '{}');
-          if (saved.theme) root.dataset.theme = saved.theme;
-          if (saved.ink) root.dataset.ink = saved.ink;
-        } catch {}
-        const follow = (url) => {
-          const path = url && new URL(url).pathname;
-          const target = path && document.querySelector(`[data-follow="${CSS.escape(path)}"]`);
-          if (target) target.style.viewTransitionName = 'number';
-          return target;
-        };
-        addEventListener('pageswap', (e) => e.viewTransition && follow(e.activation?.entry?.url));
-        addEventListener('pagereveal', async (e) => {
-          if (!e.viewTransition) return;
-          const target = follow(window.navigation?.activation?.from?.url);
-          await e.viewTransition.finished;
-          if (target) target.style.viewTransitionName = '';
-        });
-      })();
-    </script>
     <script is:inline type="speculationrules" set:html={JSON.stringify(speculation)} />
     {schema && <script is:inline type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<', '\\u003c')} />}
   </head>
   <body>
     <a class="skip" href="#main">{s.skip}</a>
     <div class="page">
-      <Header lang={lang} column={column} front={front} switchTo={paths[otherLang(lang)] ?? langPath(otherLang(lang), '/')} />
-      <main id="main"><slot /></main>
+      <Sky lang={lang} section={section} front={front} switchTo={paths[otherLang(lang)] ?? langPath(otherLang(lang), '/')} />
+      <main id="main" data-plaza={front || undefined}><slot /></main>
       <Footer lang={lang} />
     </div>
-    <slot name="after" />
 
     <dialog id="search" class="search" aria-label={s.search}>
       <form role="search" method="dialog">
