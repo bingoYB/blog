@@ -38,16 +38,17 @@ const PAINT = Object.entries({
 });
 
 /**
- * Comments, kept in the Discussions of the site's repository and shown by giscus. Nothing
- * is asked of giscus.app before the reader opens them.
+ * Comments, kept in the Discussions of the site's repository and shown by giscus. They load
+ * shortly before the reader gets to them, so whoever leaves earlier never asks giscus.app.
  */
 export function talk(post: HTMLElement) {
-  const button = post.querySelector<HTMLButtonElement>('[data-talk-open]')!;
-  const room = post.querySelector<HTMLElement>('.giscus')!;
+  const retry = post.querySelector<HTMLButtonElement>('[data-talk-retry]')!;
+  const sheet = post.querySelector<HTMLElement>('[data-talk]')!;
+  const room = sheet.querySelector<HTMLElement>('.giscus')!;
 
   const open = () => {
-    button.hidden = true;
-    room.hidden = false;
+    retry.hidden = true;
+    sheet.hidden = false;
     // A discussion links back to its post, and that should be the public address.
     if (!document.querySelector('meta[name="giscus:backlink"]')) {
       const back = document.createElement('meta');
@@ -59,26 +60,31 @@ export function talk(post: HTMLElement) {
     script.src = `${GISCUS}/client.js`;
     Object.assign(script.dataset, room.dataset, { theme: theme(room) });
     script.addEventListener('error', () => {
+      const here = sheet.contains(document.activeElement);
       script.remove();
-      room.hidden = true;
-      button.textContent = button.dataset.failed!;
-      button.hidden = false;
-      button.focus();
+      sheet.hidden = true;
+      retry.hidden = false;
+      if (here) retry.focus();
     });
     document.body.append(script);
   };
 
-  button.addEventListener('click', () => {
+  // GitHub sends readers back to #comments after they sign in, which counts as getting there.
+  const near = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry!.isIntersecting) return;
+      near.disconnect();
+      open();
+    },
+    { rootMargin: '600px' },
+  );
+  near.observe(sheet);
+
+  retry.addEventListener('click', () => {
     open();
     // The button is gone, so whoever used the keyboard continues from here.
     room.focus({ preventScroll: true });
   });
-
-  // GitHub sends readers back here after they sign in.
-  if (new URLSearchParams(location.search).has('giscus') || location.hash === `#${room.id}`) {
-    open();
-    room.scrollIntoView({ block: 'center' });
-  }
 
   let timer = 0;
   document.documentElement.addEventListener(LIGHT, () => {

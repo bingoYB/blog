@@ -110,7 +110,7 @@
   .icon { flex: none; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* Controls that only scripts can answer. Layers after this one must not bring them back. */
-  html:not(.js) :is([data-search-open], [data-copy-md], [data-stand], [data-talk-open], [data-wander]) { display: none !important; }
+  html:not(.js) :is([data-search-open], [data-copy-md], [data-stand], [data-talk], [data-wander]) { display: none !important; }
 
   /* A person. Its shadow is the same figure laid on the ground, --k as long as the sun makes it. */
   .person { overflow: visible; width: 1em; height: 1em; fill: none; stroke: var(--ink); stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
@@ -352,8 +352,12 @@
 
   /* Comments. The frame inside belongs to giscus and is painted by src/scripts/talk.ts. */
   .talk { padding: clamp(50px, 6cqw, 96px) var(--gutter) 0; }
-  .talk .sheet { margin-top: 30px; }
-  .talk .sheet:focus { outline: none; }
+  /* As tall as giscus without any comments, so that the page does not jump when it arrives. */
+  .talk .sheet { display: grid; grid-template-rows: minmax(372px, auto); margin-top: 30px; }
+  .giscus { scroll-margin-top: calc(var(--strip) + 100px); }
+  .giscus:focus { outline: none; }
+  /* giscus sends its real height a moment later. */
+  .giscus-frame { display: block; height: 372px; }
 
   .around { display: grid; gap: 34px; padding: clamp(60px, 8cqw, 130px) var(--gutter) 0; }
   .around p { position: relative; isolation: isolate; line-height: 1.3; }

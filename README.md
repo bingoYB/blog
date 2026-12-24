@@ -87,7 +87,7 @@ A set groups chapters about one subject, together with sources and a glossary. S
 
 ## Comments
 
-Comments live in this repository's [Discussions](https://github.com/bingoYB/blog/discussions), in the category Announcements, and [giscus](https://giscus.app) shows them under each post. Moderate them there. Nothing is loaded from giscus.app until a reader opens the comments.
+Comments live in this repository's [Discussions](https://github.com/bingoYB/blog/discussions), in the category Announcements, and [giscus](https://giscus.app) shows them under each post. Moderate them there. They load shortly before a reader reaches the end of a post, and nothing is asked of giscus.app before that.
 
 A discussion is named after its post, for example `being/opening-day`, and both languages share it. Renaming a post's folder leaves its comments behind unless you rename the discussion and update the SHA-1 of the title in its body.
 
