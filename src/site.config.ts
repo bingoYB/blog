@@ -6,6 +6,8 @@ export const site = {
   /** Production host. Builds served from any other host are marked noindex. */
   domain: 'blog.imbingo.top',
   repo: 'bingoYB/blog',
+  /** Where giscus keeps the comments: a category of the repository's Discussions. */
+  comments: { repoId: 'R_kgDOWdRwOA', category: 'Announcements', categoryId: 'DIC_kwDOWdRwOM4DOQeg' },
   startedAt: '2026-12-22',
   /** UTC+8. The sign is reversed in this notation. Decides which day a post belongs to. */
   timeZone: 'Etc/GMT-8',

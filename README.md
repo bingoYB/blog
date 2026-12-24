@@ -85,6 +85,14 @@ An interactive toy, defined as a custom element in `src/scripts/toys/`:
 
 A set groups chapters about one subject, together with sources and a glossary. See `src/content/sets/how-machines-read.yaml`. Chapters that are not written yet can be listed as `planned`.
 
+## Comments
+
+Comments live in this repository's [Discussions](https://github.com/bingoYB/blog/discussions), in the category Announcements, and [giscus](https://giscus.app) shows them under each post. Moderate them there. Nothing is loaded from giscus.app until a reader opens the comments.
+
+A discussion is named after its post, for example `being/opening-day`, and both languages share it. Renaming a post's folder leaves its comments behind unless you rename the discussion and update the SHA-1 of the title in its body.
+
+`giscus.json` lists the addresses that may show these comments. After moving to another domain or repository, update it together with `src/site.config.ts`.
+
 ## Publish
 
 Push to `main`. GitHub Actions type-checks, builds, verifies and deploys to GitHub Pages.
@@ -119,6 +127,7 @@ Until the site is served from `domain`, every page is marked `noindex`, so searc
 | `src/scripts/sky.ts` | The sun, following the clock or the reader's hand |
 | `src/scripts/shade.ts` | Shadows of lettering, sharp at the feet and soft at the far end: a small WebGL shader |
 | `src/scripts/casts.ts` | Who has a shadow, and how long it is |
+| `src/scripts/talk.ts` | Comments: opens giscus and paints it in the light of the page |
 | `src/scripts/plaza.ts`, `walker.ts` | The front page and the person who walks around on it |
 | `integrations/press.mjs` | Last build step: fonts and social cards |
 | `integrations/cut-fonts.mjs` | Cuts Chinese fonts down to the characters each page uses |

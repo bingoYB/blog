@@ -1,11 +1,13 @@
 import { casts } from './casts';
 import { calm, easeOut, read, write } from './store';
+import { talk } from './talk';
 
 export function start(post: HTMLElement) {
   contents(post);
   stand(post, post.dataset.post!);
   copyMarkdown(post);
   pairs(post);
+  talk(post);
 }
 
 /** Marks the section being read in the table of contents. */

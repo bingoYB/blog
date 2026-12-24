@@ -110,7 +110,7 @@
   .icon { flex: none; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* Controls that only scripts can answer. Layers after this one must not bring them back. */
-  html:not(.js) :is([data-search-open], [data-copy-md], [data-stand], [data-wander]) { display: none !important; }
+  html:not(.js) :is([data-search-open], [data-copy-md], [data-stand], [data-talk-open], [data-wander]) { display: none !important; }
 
   /* A person. Its shadow is the same figure laid on the ground, --k as long as the sun makes it. */
   .person { overflow: visible; width: 1em; height: 1em; fill: none; stroke: var(--ink); stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
@@ -350,6 +350,11 @@
   .stand-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 28px; }
   .stand-links .link { font-size: 19px; }
 
+  /* Comments. The frame inside belongs to giscus and is painted by src/scripts/talk.ts. */
+  .talk { padding: clamp(50px, 6cqw, 96px) var(--gutter) 0; }
+  .talk .sheet { margin-top: 30px; }
+  .talk .sheet:focus { outline: none; }
+
   .around { display: grid; gap: 34px; padding: clamp(60px, 8cqw, 130px) var(--gutter) 0; }
   .around p { position: relative; isolation: isolate; line-height: 1.3; }
   .around span { font-size: 22px; }
@@ -499,7 +504,7 @@
 
 @media print {
   :root { --ink: #000 !important; --ground: #fff !important; --far: #fff !important; --sheet: #fff !important; --wash: #eee !important; }
-  .sky, .toc, .stand, .machine-links, .around, .shade, .pair-switch, .cast { display: none !important; }
+  .sky, .toc, .stand, .talk, .machine-links, .around, .shade, .pair-switch, .cast { display: none !important; }
   .spread { display: block; }
   .sheet { padding: 0; }
 }
